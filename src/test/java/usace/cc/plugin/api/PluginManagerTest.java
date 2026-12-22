@@ -2,6 +2,7 @@ package usace.cc.plugin.api;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -43,6 +44,10 @@ class PluginManagerTest {
             Files.writeString(args, "-cp \"" + classpath + "\"");
             var process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "@" + args, entryPoint.getName(), scenario.name());
+            // JaCoCo appends each child's execution data to the worker's report.
+            ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
+                    .filter(arg -> arg.startsWith("-javaagent:") && arg.contains("jacocoagent.jar="))
+                    .forEach(arg -> process.command().add(1, arg));
             var env = process.environment();
             env.clear();
             env.put("CC_STORE_TYPE", "FS");

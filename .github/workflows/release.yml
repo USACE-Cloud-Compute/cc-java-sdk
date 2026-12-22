@@ -26,16 +26,7 @@ jobs:
           fi
           echo "ORG_GRADLE_PROJECT_releaseVersion=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      # shortcut: skip environment-dependent tests until the README's CI test follow-up is complete.
-      - name: Build SDK and bundled JAR (tests temporarily skipped)
-        run: ./gradlew --no-daemon build shadowJar -x test
+      - uses: ./.github/actions/verify
 
       - name: Publish to GitHub Packages
         run: ./gradlew --no-daemon publish
