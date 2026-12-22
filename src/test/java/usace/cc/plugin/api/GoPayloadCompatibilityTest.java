@@ -71,12 +71,14 @@ class GoPayloadCompatibilityTest {
         switch (fixture) {
             case omitted, nullCollections -> {
                 var payload = read.get();
-                assertAbsent(payload);
+                assertNull(payload.getAttributes().getAttributes());
+                assertEmptyIO(payload);
                 assertNull(payload.getActions());
             }
             case empty -> {
                 var payload = read.get();
-                assertEmpty(payload);
+                assertEquals(Map.of(), payload.getAttributes().getAttributes());
+                assertEmptyIO(payload);
                 assertEquals(0, payload.getActions().length);
             }
             case actions -> {
@@ -84,9 +86,19 @@ class GoPayloadCompatibilityTest {
                 assertEquals(List.of("run", "save", "run"), Arrays.stream(actions).map(Action::getName).toList());
                 assertEquals(List.of("engine", "export", "engine"), Arrays.stream(actions).map(Action::getType).toList());
                 assertEquals("first", actions[0].getDescription());
-                assertAbsent(actions[0]);
-                assertAbsent(actions[1]);
-                assertEmpty(actions[2]);
+                assertNull(actions[0].getAttributes().getAttributes());
+                assertNull(actions[1].getAttributes().getAttributes());
+                assertEquals(Map.of(), actions[2].getAttributes().getAttributes());
+                var parent = new ObjectMapper().treeToValue(fixtures().get("stores"), Payload.class);
+                for (var action : actions) {
+                    assertEmptyIO(action);
+                    action.setParent(parent);
+                    assertSame(parent.getStores()[1], action.getStore("work").orElseThrow());
+                    assertSame(parent.getInputs()[0], action.getDataSource(
+                            new GetDataSourceInput("model", DataSourceIOType.INPUT)).orElseThrow());
+                    assertSame(parent.getOutputs()[0], action.getDataSource(
+                            new GetDataSourceInput("result", DataSourceIOType.OUTPUT)).orElseThrow());
+                }
             }
             case attributes -> {
                 var payload = read.get();
@@ -120,6 +132,11 @@ class GoPayloadCompatibilityTest {
                 assertEquals("action", action.getStores()[0].getParameters().get("root").orElseThrow());
                 assertSource(action.getInputs()[0], "model", "work", "override.json");
                 assertSource(action.getOutputs()[0], "result", "work", "local.json");
+                action.setParent(payload);
+                assertSame(library, action.getStore("library").orElseThrow());
+                assertSame(action.getStores()[0], action.getStore("work").orElseThrow());
+                assertSame(action.getInputs()[0], action.getDataSource(
+                        new GetDataSourceInput("model", DataSourceIOType.ANY)).orElseThrow());
             }
             case unknownStore -> assertEquals("work", read.get().getStores()[0].getName());
             case unknownInput -> assertEquals("model", read.get().getInputs()[0].getName());
@@ -143,15 +160,11 @@ class GoPayloadCompatibilityTest {
         assertEquals(Map.of("default", path), source.getPaths());
     }
 
-    private static void assertAbsent(IOManager scope) {
-        assertNull(scope.getAttributes().getAttributes());
-        assertNull(scope.getStores());
-        assertNull(scope.getInputs());
-        assertNull(scope.getOutputs());
-    }
-
-    private static void assertEmpty(IOManager scope) {
-        assertEquals(Map.of(), scope.getAttributes().getAttributes());
+    private static void assertEmptyIO(IOManager scope) {
+        assertTrue(scope.getStore("missing").isEmpty());
+        for (var type : DataSourceIOType.values()) {
+            assertTrue(scope.getDataSource(new GetDataSourceInput("missing", type)).isEmpty());
+        }
         assertEquals(0, scope.getStores().length);
         assertEquals(0, scope.getInputs().length);
         assertEquals(0, scope.getOutputs().length);

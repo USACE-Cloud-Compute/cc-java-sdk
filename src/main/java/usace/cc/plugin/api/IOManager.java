@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 
 import usace.cc.plugin.api.DataStore.DataStoreException;
 import usace.cc.plugin.api.cloud.aws.FileStoreS3;
@@ -66,15 +68,18 @@ public class IOManager {
 
     @JsonProperty
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private DataStore[] stores;
+    @JsonSetter(nulls = Nulls.AS_EMPTY)
+    private DataStore[] stores = new DataStore[0];
     
     @JsonProperty
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private DataSource[] inputs;
+    @JsonSetter(nulls = Nulls.AS_EMPTY)
+    private DataSource[] inputs = new DataSource[0];
     
     @JsonProperty
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private DataSource[] outputs;
+    @JsonSetter(nulls = Nulls.AS_EMPTY)
+    private DataSource[] outputs = new DataSource[0];
 
     private IOManager parent;
     

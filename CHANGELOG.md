@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Treat omitted or null stores, inputs and outputs as empty arrays on payloads
+  and actions so lookups can continue to a configured parent (#11).
+
 - Add offline payload parsing tests for the filesystem and S3 readers. Record
   compatibility and known differences against the Go SDK at `7fa12ab`.
 
