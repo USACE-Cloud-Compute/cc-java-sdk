@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add offline payload parsing tests for the filesystem and S3 readers. Record
+  compatibility and known differences against the Go SDK at `7fa12ab`.
+
 - Run Java 17 tests and smoke-test both SDK JARs on pull requests and before
   release publication. Report JUnit results and JaCoCo line coverage, including
   changed lines on pull requests.
