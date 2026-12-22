@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Link actions to their payload in `PluginManager`, matching Go lookup order.
+  Jobs that previously got an empty result for a missing action store, input
+  or output now find a matching payload entry. Local matches still win.
+
 - Test payload and action attribute values through both readers and document
   how Java and Go handle nulls and large integers.
 

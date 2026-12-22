@@ -1,0 +1,31 @@
+{
+  "attributes": {},
+  "stores": [
+    {"name":"work","store_type":"FS","params":{"root":"parent"}},
+    {"name":"shared","store_type":"FS","params":{"root":"shared"}}
+  ],
+  "inputs": [
+    {"name":"model","store_name":"shared","paths":{"default":"parent-in"}},
+    {"name":"result","store_name":"shared","paths":{"default":"parent-result"}}
+  ],
+  "outputs": [
+    {"name":"model","store_name":"shared","paths":{"default":"parent-out"}}
+  ],
+  "actions": [{
+    "name":"run",
+    "attributes": {},
+    "stores": [
+      {"name":"work","store_type":"FS","params":{"root":"first"}},
+      {"name":"work","store_type":"FS","params":{"root":"second"}}
+    ],
+    "inputs": [
+      {"name":"model","store_name":"work","paths":{"default":"first-in"}},
+      {"name":"model","store_name":"work","paths":{"default":"second-in"}}
+    ],
+    "outputs": [
+      {"name":"model","store_name":"work","paths":{"default":"first-out"}},
+      {"name":"model","store_name":"work","paths":{"default":"second-out"}},
+      {"name":"result","store_name":"work","paths":{"default":"local-result"}}
+    ]
+  }]
+}

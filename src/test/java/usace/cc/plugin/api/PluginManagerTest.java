@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class PluginManagerTest {
     enum Scenario {
         EVENT_IDENTIFIER, PAYLOAD_PATH, ACTION_INPUT, ACTION_OUTPUT, ACTION_ATTRIBUTE,
-        MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD
+        ACTION_FALLBACK, LOOKUP_ORDER, MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD
     }
 
     @TestFactory
@@ -32,7 +32,8 @@ class PluginManagerTest {
                 if (scenario == Scenario.MALFORMED_PAYLOAD) {
                     Files.writeString(job.resolve("payload"), "{");
                 } else {
-                    try (var input = PluginManagerTest.class.getResourceAsStream("/payload")) {
+                    String resource = scenario == Scenario.LOOKUP_ORDER ? "/lookup.json" : "/payload";
+                    try (var input = PluginManagerTest.class.getResourceAsStream(resource)) {
                         Files.copy(input, job.resolve("payload"));
                     }
                 }
@@ -89,6 +90,30 @@ class PluginManagerTest {
         var payload = manager.getPayload();
         var action = payload.getActions()[0];
         switch (scenario) {
+            case LOOKUP_ORDER -> {
+                assertSame(action.getStores()[0], action.getStore("work").orElseThrow());
+                assertSame(payload.getStores()[1], action.getStore("shared").orElseThrow());
+                assertTrue(action.getStore("Work").isEmpty());
+                assertTrue(action.getInputDataSource("Model").isEmpty());
+                assertTrue(action.getOutputDataSource("Model").isEmpty());
+                assertSame(action.getInputs()[0], action.getInputDataSource("model").orElseThrow());
+                assertSame(action.getOutputs()[0], action.getOutputDataSource("model").orElseThrow());
+                assertSame(action.getInputs()[0], action.getDataSource(
+                        new GetDataSourceInput("model", DataSourceIOType.ANY)).orElseThrow());
+                // A local output wins for ANY, but cannot satisfy an input request.
+                assertSame(action.getOutputs()[2], action.getDataSource(
+                        new GetDataSourceInput("result", DataSourceIOType.ANY)).orElseThrow());
+                assertSame(payload.getInputs()[1], action.getInputDataSource("result").orElseThrow());
+                assertTrue(payload.getOutputDataSource("result").isEmpty());
+            }
+            case ACTION_FALLBACK -> {
+                var input = action.getInputDataSource("inputseeds").orElseThrow();
+                assertSame(payload.getStore("local").orElseThrow(), action.getStore(input.getStoreName()).orElseThrow());
+                assertSame(payload.getInputDataSource("test3").orElseThrow(),
+                        action.getInputDataSource("test3").orElseThrow());
+                assertSame(payload.getOutputDataSource("test-out1").orElseThrow(),
+                        action.getOutputDataSource("test-out1").orElseThrow());
+            }
             case EVENT_IDENTIFIER -> assertEquals("1", manager.getEventIdentifier());
             case PAYLOAD_PATH -> assertEquals("cc_store/test/987654/hwout.txt",
                     payload.getInputDataSource("test3").orElseThrow().getPaths().get("default"));

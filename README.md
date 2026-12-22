@@ -47,6 +47,23 @@ In `largeInteger`, Java reads `9007199254740993` as an exact `Long`.
 Go rounds it to `9007199254740992` in a `float64`. Plugins using this number
 as an event ID could look up different events for the same payload.
 
+## Store and data source lookup
+
+`PluginManager` links each action to its payload. An action searches its own
+entries first, then the payload. Names are case-sensitive and the first match
+in each array wins. A missing name returns `Optional.empty()`.
+
+- `getStore` searches stores.
+- `getInputDataSource` and `getOutputDataSource` search only the requested
+  direction, including when the search reaches the payload.
+- `getDataSource` with `DataSourceIOType.ANY` checks action inputs, action
+  outputs, payload inputs, then payload outputs.
+
+For example, in [the lookup fixture](src/test/resources/lookup.json), an
+action input lookup for `result` finds the payload input. An `ANY` lookup
+finds the action output. If you deserialize a payload outside `PluginManager`,
+call `action.setParent(payload)` to enable fallback.
+
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):
