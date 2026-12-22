@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Upload the bundled SDK JAR to an existing GitHub Release without replacing
+  its notes or existing assets.
+
 ## 1.1.3 (2026-12-22)
 
 - **Breaking change.** Replace `PayloadAttributes.getAlt1(key, type)` with

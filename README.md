@@ -47,7 +47,8 @@ is pushed. It validates that the tag is `vMAJOR.MINOR.PATCH` (for example,
 1. Builds the SDK and bundled JAR using Java 17.
 2. Publishes `usace.cc:cc-java-sdk:<version>` to
    [GitHub Packages](https://github.com/USACE-Cloud-Compute/cc-java-sdk/packages).
-3. Creates a GitHub Release with generated notes and attaches the bundled JAR.
+3. Attaches the bundled JAR to the existing GitHub Release or creates a release
+   with generated notes if needed. Existing notes and same-name assets are preserved.
 
 **Tests are temporarily skipped in the release workflow.** Compilation and
 packaging failures still block publishing, but this is not yet a tested-release
@@ -77,11 +78,10 @@ needed. Repository/organization policy must allow Actions to write repository
 contents and packages. If a package already exists, ensure this repository has
 permission to publish to it.
 
-Publishing happens before the GitHub Release is created, so failed builds do not
-announce releases. These operations are not atomic: if publishing succeeds but
-release creation fails, finish the GitHub Release manually rather than blindly
-rerunning publication of the same version. Creating a release manually no longer
-triggers this workflow.
+The workflow publishes to GitHub Packages before attaching the bundled JAR.
+If publication succeeds but the final step fails, finish the GitHub Release
+manually to avoid republishing the same Maven version. Pushing a new tag triggers
+the workflow, including when GitHub creates the tag as part of a release.
 
 ### Consuming the SDK
 
