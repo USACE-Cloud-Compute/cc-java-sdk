@@ -120,3 +120,36 @@ The S3 failure tests use a small client stub. Live S3 and TileDB are outside thi
 
 Open `build/reports/tests/test/index.html` for JUnit results and
 `build/reports/jacoco/test/html/index.html` for coverage, including the child JVMs.
+
+### Go payload parsing baseline
+
+Run `./gradlew test --tests '*GoPayloadCompatibilityTest'` with Java 17.
+The [19 fixtures](src/test/resources/go-payloads.json) run through
+`CcStoreLocal.getPayload()` in one isolated JVM and `CcStoreS3.readPayload()`
+with an in-memory S3 client. JUnit reports one filesystem group and 19 S3 cases.
+The tests stop before store connections, substitution, validation and dispatch.
+
+The reference is [cc-go-sdk at 7fa12ab](https://github.com/USACE-Cloud-Compute/cc-go-sdk/tree/7fa12ab571fd543eb0b29c538dafa57e78ad49c3).
+To review an expectation, decode each top-level fixture value independently
+with Go's `json.Unmarshal` into a fresh `cc.Payload`. Inspect the fields before
+marshalling because Go omits empty attribute maps on output. The Java suite
+uses reviewed assertions and needs no Go installation or sibling checkout.
+
+Both SDKs accept omitted, null and empty collections, retain repeated actions
+in order, parse scoped attributes and store references, and accept unnamed
+stores and actions at this stage. Both ignore extra fields on stores, inputs
+and outputs and reject an object in place of the actions array. Java assertions
+also capture its current nulls, empty arrays and numeric types.
+
+The [test](src/test/java/usace/cc/plugin/api/GoPayloadCompatibilityTest.java)
+keeps known differences in `checkJavaDifference`. A passing test there confirms
+the observed Java behavior. Move the case into the shared checks when resolved.
+
+| Fixture | Go observation | Current Java observation |
+| --- | --- | --- |
+| `unknownRoot`, `unknownAction` | Ignores `future` and keeps known fields | Rejects `future` |
+| `legacyAttributes` | Reads `attributes.value` as `current` | Rejects `payloadAttributes` |
+| `paramsOnly`, `paramsAndAttributes` | Ignores action `params` and reads `attributes` when present | Rejects action `params` |
+| `mixedCase` | Reads `Actions`, `Name` and `Type` | Rejects `Actions` |
+| `unknownStoreType` | Retains the string `S4` | Rejects the unknown enum value |
+| `largeInteger` | Decodes the attribute as 9007199254740992 | Preserves 9007199254740993 as a Long |

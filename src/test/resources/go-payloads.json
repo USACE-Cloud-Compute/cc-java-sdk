@@ -1,0 +1,38 @@
+{
+  "omitted": {},
+  "nullCollections": {"attributes":null,"stores":null,"inputs":null,"outputs":null,"actions":null},
+  "empty": {"attributes":{},"stores":[],"inputs":[],"outputs":[],"actions":[]},
+  "actions": {"actions":[
+    {"name":"run","type":"engine","description":"first"},
+    {"name":"save","type":"export","stores":null,"inputs":null,"outputs":null,"attributes":null},
+    {"name":"run","type":"engine","stores":[],"inputs":[],"outputs":[],"attributes":{}}
+  ]},
+  "attributes": {"attributes":{
+    "code":"001","count":12,"ratio":2.5,"flag":true,"nothing":null,
+    "items":["a",false,3],"nested":{"token":"{ENV::EVENT_ID}"}
+  },"actions":[{"name":"run","attributes":{"count":7,"flag":false}}]},
+  "largeInteger": {"attributes":{"event":9007199254740993}},
+  "stores": {
+    "stores":[
+      {"name":"library","store_type":"S3","profile":"example","params":{"root":"models"}},
+      {"name":"work","store_type":"FS","params":{"root":"local"}}
+    ],
+    "inputs":[{"name":"model","store_name":"library","paths":{"default":"a.json"},"data_paths":{"grid":"g"}}],
+    "outputs":[{"name":"result","store_name":"work","paths":{"default":"b.json"}}],
+    "actions":[{"name":"run","stores":[{"name":"work","store_type":"FS","params":{"root":"action"}}],
+      "inputs":[{"name":"model","store_name":"work","paths":{"default":"override.json"}}],
+      "outputs":[{"name":"result","store_name":"work","paths":{"default":"local.json"}}]}]
+  },
+  "missingNames": {"stores":[{"store_type":"FS"}],"actions":[{"type":"engine"}]},
+  "unknownStoreType": {"stores":[{"name":"other","store_type":"S4"}]},
+  "unknownRoot": {"attributes":{"keep":true},"future":1},
+  "unknownAction": {"actions":[{"name":"run","future":1}]},
+  "unknownStore": {"stores":[{"name":"work","store_type":"FS","future":1}]},
+  "unknownInput": {"inputs":[{"name":"model","future":1}]},
+  "unknownOutput": {"outputs":[{"name":"result","future":1}]},
+  "legacyAttributes": {"payloadAttributes":{"value":"legacy"},"attributes":{"value":"current"}},
+  "paramsOnly": {"actions":[{"name":"run","params":{"value":"legacy"}}]},
+  "paramsAndAttributes": {"actions":[{"name":"run","attributes":{"value":"current"},"params":{"value":"legacy"}}]},
+  "mixedCase": {"Actions":[{"Name":"run","Type":"engine"}]},
+  "wrongShape": {"actions":{"name":"run"}}
+}
