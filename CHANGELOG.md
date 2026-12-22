@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Accept mixed-case payload and action field names on read and write canonical
+  names. Preserve payload `payloadAttributes` and action `params` as extra
+  properties. As in Go, only `attributes` supplies attribute values.
+
 - Preserve unknown JSON properties on payloads, actions, stores, inputs and
   outputs across edits. Serialize payload and action attributes directly under
   `attributes` instead of nesting them under `attributes.attributes`.

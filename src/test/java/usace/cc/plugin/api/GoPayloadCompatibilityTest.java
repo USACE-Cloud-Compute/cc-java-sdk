@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -171,12 +170,56 @@ class GoPayloadCompatibilityTest {
                 assertNull(payload.getStores()[0].getName());
                 assertNull(payload.getActions()[0].getName());
             }
+            case legacyAttributes, paramsOnly, paramsAndAttributes -> {
+                var payload = read.get();
+                boolean root = fixture == Fixture.legacyAttributes;
+                IOManager scope = root ? payload : payload.getActions()[0];
+                String path = root ? "" : "/actions/0";
+                String legacy = root ? "/payloadAttributes" : "/actions/0/params";
+                if (fixture == Fixture.paramsOnly) {
+                    assertNull(scope.getAttributes().getAttributes());
+                } else {
+                    assertEquals(Map.of("value", "current"), scope.getAttributes().getAttributes());
+                }
+                scope.setAttributes(Map.of("value", "edited"));
+                var written = new ObjectMapper().valueToTree(payload);
+                assertEquals(original.requiredAt(legacy), written.requiredAt(legacy));
+                assertEquals("edited", written.requiredAt(path + "/attributes/value").textValue());
+            }
+            case mixedCase -> {
+                var payload = read.get();
+                assertEquals(1, payload.getActions().length);
+                var action = payload.getActions()[0];
+                assertEquals("run", action.getName());
+                assertEquals("engine", action.getType());
+                var written = new ObjectMapper().valueToTree(payload);
+                assertFalse(written.has("Actions"));
+                var item = written.requiredAt("/actions/0");
+                assertFalse(item.has("Name"));
+                assertFalse(item.has("Type"));
+                assertEquals("run", item.required("name").textValue());
+                assertEquals("engine", item.required("type").textValue());
+            }
             case wrongShape -> {
                 var failure = assertThrows(MismatchedInputException.class, read::get);
                 assertEquals("actions", failure.getPath().get(0).getFieldName());
             }
             default -> checkJavaDifference(fixture, read);
         }
+    }
+
+    @Test
+    void caseMatchingLeavesMapKeysAndExtensionsIntact() throws IOException {
+        var mapper = new ObjectMapper();
+        var payload = mapper.readValue("""
+                {"payloadAttributes":{"ignored":true},"aCtIoNs":[{"DESCRIPTION":"first",
+                 "PaRaMs":{"unused":1},"ATTRIBUTES":{"Id":1,"id":2}}]}
+                """, Payload.class);
+        assertNull(payload.getAttributes().getAttributes());
+        var action = payload.getActions()[0];
+        assertEquals("first", action.getDescription());
+        assertEquals(Map.of("Id", 1, "id", 2), action.getAttributes().getAttributes());
+        assertEquals(1, mapper.valueToTree(payload).requiredAt("/actions/0/PaRaMs/unused").intValue());
     }
 
     @Test
@@ -237,16 +280,7 @@ class GoPayloadCompatibilityTest {
                 assertEquals(StoreType.class, failure.getTargetType());
                 assertEquals("S4", failure.getValue());
             }
-            default -> {
-                String field = switch (fixture) {
-                    case paramsOnly, paramsAndAttributes -> "params";
-                    case legacyAttributes -> "payloadAttributes";
-                    case mixedCase -> "Actions";
-                    default -> throw new AssertionError("Unclassified fixture " + fixture);
-                };
-                var failure = assertThrows(UnrecognizedPropertyException.class, read::get);
-                assertEquals(field, failure.getPropertyName());
-            }
+            default -> throw new AssertionError("Unclassified fixture " + fixture);
         }
     }
 }
