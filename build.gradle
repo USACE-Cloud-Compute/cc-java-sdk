@@ -65,6 +65,10 @@ java {
 tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+    // Gradle workers use a separate classloader. Pass the resolved runtime to child JVMs.
+    doFirst {
+        systemProperty 'sdk.test.classpath', classpath.asPath
+    }
 }
 
 publishing {
