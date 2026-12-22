@@ -43,9 +43,20 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Create GitHub Release with bundled JAR
+      - name: Attach bundled JAR to GitHub Release
+        shell: bash
         run: |
-          gh release create "$RELEASE_TAG" build/libs/cc-java-sdk-*-all.jar \
-            --verify-tag --title "$RELEASE_TAG" --generate-notes
+          jar="build/libs/cc-java-sdk-${RELEASE_TAG#v}-all.jar"
+          test -s "$jar"
+          if assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name'); then
+            if grep -Fxq "${jar##*/}" <<< "$assets"; then
+              echo "Keeping existing release asset ${jar##*/}"
+            else
+              gh release upload "$RELEASE_TAG" "$jar"
+            fi
+          else
+            gh release create "$RELEASE_TAG" "$jar" \
+              --verify-tag --title "$RELEASE_TAG" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
