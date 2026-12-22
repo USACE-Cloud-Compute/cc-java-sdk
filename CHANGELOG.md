@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Test payload and action attribute values through both readers and document
+  how Java and Go handle nulls and large integers.
+
 - Accept mixed-case payload and action field names on read and write canonical
   names. Preserve payload `payloadAttributes` and action `params` as extra
   properties. As in Go, only `attributes` supplies attribute values.

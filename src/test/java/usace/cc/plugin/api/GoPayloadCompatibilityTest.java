@@ -102,17 +102,12 @@ class GoPayloadCompatibilityTest {
             }
             case attributes -> {
                 var payload = read.get();
-                var attrs = payload.getAttributes().getAttributes();
-                assertEquals("001", attrs.get("code"));
-                assertEquals(12, attrs.get("count"));
-                assertEquals(2.5, attrs.get("ratio"));
-                assertEquals(true, attrs.get("flag"));
-                assertTrue(attrs.containsKey("nothing"));
-                assertNull(attrs.get("nothing"));
-                assertEquals(List.of("a", false, 3), attrs.get("items"));
-                assertEquals(Map.of("token", "{ENV::EVENT_ID}"), attrs.get("nested"));
-                assertEquals(Map.of("count", 7, "flag", false),
-                        payload.getActions()[0].getAttributes().getAttributes());
+                assertAttributes(payload.getAttributes(), Map.of(
+                        "code", "001", "count", 12, "ratio", 2.5, "flag", true,
+                        "items", List.of("a", false, 3), "nested", Map.of("token", "{ENV::EVENT_ID}")));
+                assertAttributes(payload.getActions()[0].getAttributes(), Map.of(
+                        "code", "002", "count", 7, "ratio", 1.5, "flag", false,
+                        "items", List.of("b", true, 4), "nested", Map.of("token", "local")));
             }
             case stores -> {
                 var payload = read.get();
@@ -254,6 +249,20 @@ class GoPayloadCompatibilityTest {
         return written;
     }
 
+    private static void assertAttributes(PayloadAttributes attrs, Map<String, Object> expected) {
+        var values = attrs.getAttributes();
+        assertEquals(expected.size() + 1, values.size());
+        expected.forEach((key, value) -> {
+            assertEquals(value, values.get(key), key);
+            assertEquals(value, attrs.get(key).orElseThrow(), key);
+        });
+        assertTrue(values.containsKey("nothing"));
+        assertNull(values.get("nothing"));
+        assertFalse(values.containsKey("missing"));
+        assertTrue(attrs.get("nothing").isEmpty());
+        assertTrue(attrs.get("missing").isEmpty());
+    }
+
     private static void assertSource(DataSource source, String name, String store, String path) {
         assertEquals(name, source.getName());
         assertEquals(store, source.getStoreName());
@@ -273,8 +282,11 @@ class GoPayloadCompatibilityTest {
     // These are characterizations, not requirements. Move resolved cases into check().
     private static void checkJavaDifference(Fixture fixture, ThrowingSupplier<Payload> read) throws Throwable {
         switch (fixture) {
-            case largeInteger -> assertEquals(9007199254740993L,
-                    read.get().getAttributes().getAttributes().get("event"));
+            case largeInteger -> {
+                var attrs = read.get().getAttributes();
+                assertEquals(9007199254740993L, attrs.getAttributes().get("event"));
+                assertEquals(9007199254740993L, attrs.get("event").orElseThrow());
+            }
             case unknownStoreType -> {
                 var failure = assertThrows(InvalidFormatException.class, read::get);
                 assertEquals(StoreType.class, failure.getTargetType());

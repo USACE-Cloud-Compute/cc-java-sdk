@@ -22,6 +22,31 @@ and does not convert values or check collection element types.
 Existing calls to `get(key)` still work, but cannot check the requested type at
 runtime.
 
+### Values on first read
+
+Before substitution, payload and action attributes are separate. In the
+[`attributes` fixture](src/test/resources/go-payloads.json), the payload has
+`count` 12 and the first action has `count` 7. Both the filesystem and S3 readers
+return these Java types for the example values.
+
+| JSON input | Java | Go |
+| --- | --- | --- |
+| `"001"` | `String` with leading zeros | `string` with leading zeros |
+| `true` | `Boolean` | `bool` |
+| `12` | `Integer` | `float64` |
+| `2.5` | `Double` | `float64` |
+| `["a", false, 3]` | `List` containing a `String`, a `Boolean` and an `Integer` | `[]any` containing a `string`, a `bool` and a `float64` |
+| `{"token":"{ENV::EVENT_ID}"}` | `Map` with the literal token | `map[string]any` with the literal token |
+
+For `"nothing": null`, Java keeps the key with a null value and Go keeps it
+with a nil value. Java's `attrs.get("nothing")` returns an empty Optional,
+as it does for a missing key. When the attribute map is present, use
+`attrs.getAttributes().containsKey("nothing")` to distinguish the two.
+
+In `largeInteger`, Java reads `9007199254740993` as an exact `Long`.
+Go rounds it to `9007199254740992` in a `float64`. Plugins using this number
+as an event ID could look up different events for the same payload.
+
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):
