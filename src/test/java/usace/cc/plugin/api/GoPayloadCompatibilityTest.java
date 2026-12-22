@@ -15,13 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.function.ThrowingSupplier;
 import org.junit.jupiter.api.io.TempDir;
 import usace.cc.plugin.api.cloud.aws.PayloadFixtureClient;
 import usace.cc.plugin.api.local.CcStoreLocal;
 
-/** Parsing only. Go 7fa12ab observations and Java differences are documented in README.md. */
+/** Go 7fa12ab parsing observations and Java round-trip results are documented in README.md. */
 class GoPayloadCompatibilityTest {
     enum Fixture {
         omitted, nullCollections, empty, actions, attributes, largeInteger, stores, missingNames,
@@ -45,7 +46,7 @@ class GoPayloadCompatibilityTest {
         var cases = fixtures();
         return Arrays.stream(Fixture.values()).map(fixture -> DynamicTest.dynamicTest(fixture.name(), () -> {
             byte[] data = new ObjectMapper().writeValueAsBytes(cases.get(fixture.name()));
-            check(fixture, () -> PayloadFixtureClient.read(data));
+            check(fixture, cases.get(fixture.name()), () -> PayloadFixtureClient.read(data));
         }));
     }
 
@@ -63,11 +64,11 @@ class GoPayloadCompatibilityTest {
         Path payload = Path.of(System.getenv("FSB_ROOT_PATH"), "cc_store", "job", "payload");
         assertAll(Arrays.stream(Fixture.values()).map(fixture -> () -> {
             Files.writeString(payload, cases.get(fixture.name()).toString());
-            assertAll(fixture.name(), () -> check(fixture, store::getPayload));
+            assertAll(fixture.name(), () -> check(fixture, cases.get(fixture.name()), store::getPayload));
         }));
     }
 
-    private static void check(Fixture fixture, ThrowingSupplier<Payload> read) throws Throwable {
+    private static void check(Fixture fixture, JsonNode original, ThrowingSupplier<Payload> read) throws Throwable {
         switch (fixture) {
             case omitted, nullCollections -> {
                 var payload = read.get();
@@ -138,9 +139,33 @@ class GoPayloadCompatibilityTest {
                 assertSame(action.getInputs()[0], action.getDataSource(
                         new GetDataSourceInput("model", DataSourceIOType.ANY)).orElseThrow());
             }
-            case unknownStore -> assertEquals("work", read.get().getStores()[0].getName());
-            case unknownInput -> assertEquals("model", read.get().getInputs()[0].getName());
-            case unknownOutput -> assertEquals("result", read.get().getOutputs()[0].getName());
+            case unknownRoot -> {
+                var payload = read.get();
+                assertEquals(true, payload.getAttributes().getAttributes().get("keep"));
+                payload.setAttributes(Map.of("keep", false));
+                var written = roundTrip(payload, original, "");
+                assertFalse(written.requiredAt("/attributes/keep").booleanValue());
+                assertTrue(written.at("/attributes/keep").isBoolean());
+            }
+            case unknownAction -> {
+                var payload = read.get();
+                var action = payload.getActions()[0];
+                assertEquals("run", action.getName());
+                assertUnknownFieldPreserved(payload, action, original, "/actions/0");
+            }
+            case unknownStore -> {
+                var payload = read.get();
+                var store = payload.getStores()[0];
+                assertEquals("work", store.getName());
+                assertUnknownFieldPreserved(payload, store, original, "/stores/0");
+            }
+            case unknownInput, unknownOutput -> {
+                var payload = read.get();
+                boolean input = fixture == Fixture.unknownInput;
+                var source = input ? payload.getInputs()[0] : payload.getOutputs()[0];
+                assertEquals(input ? "model" : "result", source.getName());
+                assertUnknownFieldPreserved(payload, source, original, input ? "/inputs/0" : "/outputs/0");
+            }
             case missingNames -> {
                 var payload = read.get();
                 assertNull(payload.getStores()[0].getName());
@@ -152,6 +177,38 @@ class GoPayloadCompatibilityTest {
             }
             default -> checkJavaDifference(fixture, read);
         }
+    }
+
+    @Test
+    void extensionsStayInTheirOwnScope() throws IOException {
+        var mapper = new ObjectMapper();
+        var original = mapper.readTree("""
+                {"future":{"values":[true,null,9007199254740993]}, "extra":null,
+                 "actions":[{"future":"local","inputs":[{"future":[1,2]}]}]}
+                """);
+        var payload = mapper.treeToValue(original, Payload.class);
+        payload.getActions()[0].getInputs()[0].setName("edited");
+        var written = mapper.readTree(mapper.writeValueAsBytes(payload));
+        for (String key : List.of("/future", "/extra", "/actions/0/future", "/actions/0/inputs/0/future")) {
+            assertEquals(original.requiredAt(key), written.requiredAt(key), key);
+        }
+        assertEquals("edited", written.requiredAt("/actions/0/inputs/0/name").textValue());
+    }
+
+    private static void assertUnknownFieldPreserved(Payload payload, Object item, JsonNode original, String path)
+            throws IOException {
+        var mapper = new ObjectMapper();
+        mapper.readerForUpdating(item).readValue("{\"name\":\"edited\"}");
+        var written = roundTrip(payload, original, path);
+        assertEquals("edited", written.requiredAt(path + "/name").textValue());
+    }
+
+    private static JsonNode roundTrip(Payload payload, JsonNode original, String path) throws IOException {
+        var mapper = new ObjectMapper();
+        var written = mapper.readTree(mapper.writeValueAsBytes(payload));
+        String key = path + "/future";
+        assertEquals(original.requiredAt(key), written.requiredAt(key), key);
+        return written;
     }
 
     private static void assertSource(DataSource source, String name, String store, String path) {
@@ -182,7 +239,6 @@ class GoPayloadCompatibilityTest {
             }
             default -> {
                 String field = switch (fixture) {
-                    case unknownRoot, unknownAction -> "future";
                     case paramsOnly, paramsAndAttributes -> "params";
                     case legacyAttributes -> "payloadAttributes";
                     case mixedCase -> "Actions";

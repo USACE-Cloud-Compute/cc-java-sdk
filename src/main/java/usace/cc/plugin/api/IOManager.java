@@ -1,6 +1,7 @@
 package usace.cc.plugin.api;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -16,7 +17,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.KeyDeserializer;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 
@@ -24,6 +33,31 @@ import usace.cc.plugin.api.DataStore.DataStoreException;
 import usace.cc.plugin.api.cloud.aws.FileStoreS3;
 
 public class IOManager {
+    @JsonAnyGetter
+    @JsonAnySetter
+    @JsonDeserialize(keyUsing = ExtensionKey.class)
+    private final Map<String, JsonNode> extensions = new LinkedHashMap<>();
+
+    // Keep ambiguous keys out of extensions until field mapping is resolved.
+    static class ExtensionKey extends KeyDeserializer {
+        @Override
+        public String deserializeKey(String key, DeserializationContext context) throws IOException {
+            var parser = context.getParser();
+            var scope = parser.getParsingContext();
+            // Jackson has already entered the child scope for object and array values.
+            var owner = (parser.currentToken().isStructStart() ? scope.getParent() : scope).getCurrentValue();
+            boolean reserved = switch (key.toLowerCase(java.util.Locale.ROOT)) {
+                case "attributes", "inputs", "outputs", "stores" -> true;
+                case "name", "type", "description", "params" -> owner instanceof Action;
+                case "actions", "payloadattributes" -> owner instanceof Payload;
+                default -> false;
+            };
+            if (reserved) {
+                throw UnrecognizedPropertyException.from(parser, owner, key, null);
+            }
+            return key;
+        }
+    }
 
     //interface to unify the handling of all file type objects
     public static interface FileObject{
@@ -83,6 +117,7 @@ public class IOManager {
 
     private IOManager parent;
     
+    @JsonIgnore
     public PayloadAttributes getAttributes(){
         return new PayloadAttributes(attributes);
     }
