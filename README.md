@@ -28,7 +28,7 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 
 ```sh
 ./gradlew build             # Compile, test, and build the SDK JAR
-./gradlew build -x test     # Build without running tests
+./gradlew clean build shadowJar  # Repeat CI verification
 ./gradlew shadowJar        # Build a bundled JAR containing dependencies
 ```
 
@@ -47,14 +47,28 @@ is pushed. It validates that the tag is `vMAJOR.MINOR.PATCH` (for example,
 3. Attaches the bundled JAR to the existing GitHub Release or creates a release
    with generated notes if needed. Existing notes and same-name assets are preserved.
 
-**Tests are temporarily skipped in the release workflow.** Compilation and
-packaging failures still block publishing, but this is not yet a tested-release
-gate.
+### Verification before publishing
+
+Pull requests and release tags run the [same verification steps](.github/actions/verify/action.yml)
+on Ubuntu with Temurin 17. Pull requests use read-only repository access.
+The release workflow proceeds to publication only after verification succeeds.
+
+The Gradle build runs JUnit and checks a small consumer against each JAR.
+The thin JAR uses its runtime dependencies. The bundled JAR runs with only
+the consumer and the distribution on its classpath. The consumer reads JSON,
+looks up a typed attribute and checks missing values and type errors.
+
+GitHub Actions summarizes JUnit and JaCoCo results and uploads available XML
+and HTML reports as `java-17-reports`, including on failure. Pull requests
+also report coverage for executable lines added or modified under
+`src/main/java` relative to the PR base. A line counts as covered when
+at least one instruction ran. Changes without executable Java lines show
+`N/A`. The proposed 80% changed-line target is informational.
 
 The tag, without its `v`, supplies the published version through Gradle's
 `releaseVersion` property. No matching version edit in `build.gradle` is needed.
 Local builds retain the default version in that file; to build a release version
-locally, use `./gradlew build -x test -PreleaseVersion=1.1.3`.
+locally, use `./gradlew clean build shadowJar -PreleaseVersion=1.1.3`.
 
 ### Publishing a release
 
@@ -104,4 +118,5 @@ environment and its own temporary directory. The fixture in `src/test/resources/
 uses the local store. The tests seed files as needed and JUnit removes them afterward.
 The S3 failure tests use a small client stub. Live S3 and TileDB are outside this suite.
 
-See `build/reports/tests/test/index.html` for results.
+Open `build/reports/tests/test/index.html` for JUnit results and
+`build/reports/jacoco/test/html/index.html` for coverage, including the child JVMs.

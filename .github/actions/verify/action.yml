@@ -1,0 +1,35 @@
+name: Verify Java SDK
+description: Build and test the SDK and both distribution JARs
+inputs:
+  base:
+    description: Base commit for PR line coverage
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - uses: gradle/actions/setup-gradle@v4
+
+    - name: Build, test and smoke-test both JARs
+      shell: bash
+      run: ./gradlew --no-daemon clean build shadowJar
+
+    - name: Summarize JUnit and JaCoCo
+      if: always()
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base }}
+      run: python3 "$GITHUB_ACTION_PATH/report.py" "$BASE_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: java-17-reports
+        path: |
+          build/test-results/test/*.xml
+          build/reports/tests/test/
+          build/reports/jacoco/test/

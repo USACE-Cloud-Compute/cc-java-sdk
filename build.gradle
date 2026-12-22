@@ -8,6 +8,7 @@
 plugins {
     // Apply the java-library plugin for API and implementation separation.
     id 'java-library'
+    id 'jacoco'
     id 'com.github.johnrengelman.shadow' version '8.1.1' // or latest
     id 'maven-publish'
 }
@@ -65,10 +66,44 @@ java {
 tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
     // Gradle workers use a separate classloader. Pass the resolved runtime to child JVMs.
     doFirst {
         systemProperty 'sdk.test.classpath', classpath.asPath
     }
+}
+
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+tasks.named('jacocoTestReport') {
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+// Compile against the packaged API. Neither smoke run can fall back to main's classes.
+sourceSets {
+    smoke {
+        compileClasspath = files(tasks.named('jar')) + configurations.runtimeClasspath
+    }
+}
+
+['jar', 'shadowJar'].each { archive ->
+    tasks.register("smoke${archive.capitalize()}", JavaExec) {
+        group = 'verification'
+        mainClass = 'Smoke'
+        classpath = sourceSets.smoke.output + files(tasks.named(archive))
+        if (archive == 'jar') {
+            classpath += configurations.runtimeClasspath
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'smokeJar', 'smokeShadowJar'
 }
 
 publishing {

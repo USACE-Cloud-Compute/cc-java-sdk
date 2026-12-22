@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Run Java 17 tests and smoke-test both SDK JARs on pull requests and before
+  release publication. Report JUnit results and JaCoCo line coverage, including
+  changed lines on pull requests.
+
 - Run SDK tests without cloud credentials using isolated filesystem fixtures.
   Check all six substitution tokens and remove the obsolete TileDB test.
 
