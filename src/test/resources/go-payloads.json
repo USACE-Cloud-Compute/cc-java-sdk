@@ -10,7 +10,10 @@
   "attributes": {"attributes":{
     "code":"001","count":12,"ratio":2.5,"flag":true,"nothing":null,
     "items":["a",false,3],"nested":{"token":"{ENV::EVENT_ID}"}
-  },"actions":[{"name":"run","attributes":{"count":7,"flag":false}}]},
+  },"actions":[{"name":"run","attributes":{
+    "code":"002","count":7,"ratio":1.5,"flag":false,"nothing":null,
+    "items":["b",true,4],"nested":{"token":"local"}
+  }}]},
   "largeInteger": {"attributes":{"event":9007199254740993}},
   "stores": {
     "stores":[
