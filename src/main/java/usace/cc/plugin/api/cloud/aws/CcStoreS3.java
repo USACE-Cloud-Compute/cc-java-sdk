@@ -136,7 +136,7 @@ public class CcStoreS3 implements CcStore {
         String localPath = input.getDestRootPath() + "/" + input.getFileName() + "." + input.getFileExtension();
         try {
             //get the object from s3
-            data = downloadBytesFromS3(path);
+            data = downloadBytesFromS3(awsS3, bucket, path);
             //create localpath writer
             InputStream stream = new ByteArrayInputStream(data);
             //write it.
@@ -151,7 +151,7 @@ public class CcStoreS3 implements CcStore {
         String path = root + "/" + payloadId + "/" + input.getFileName() + "." + input.getFileExtension();
         byte[] data;
 
-            data = downloadBytesFromS3(path);
+            data = downloadBytesFromS3(awsS3, bucket, path);
        
         return data;
     }
@@ -159,11 +159,15 @@ public class CcStoreS3 implements CcStore {
     @Override
     public Payload getPayload() throws S3Exception {
         String filepath = root + "/" + payloadId + "/" + CcStore.PAYLOAD_FILE_NAME;
-        try{
-            byte[] body = downloadBytesFromS3(filepath);
-            return readJsonModelPayloadFromBytes(body);
-        } catch (Exception e){
-            throw S3Exception.builder().message(e.toString()).build();
+        return readPayload(awsS3, bucket, filepath);
+    }
+
+    static Payload readPayload(S3Client client, String bucket, String key) {
+        try {
+            byte[] body = downloadBytesFromS3(client, bucket, key);
+            return new ObjectMapper().readValue(body, Payload.class);
+        } catch (Exception e) {
+            throw S3Exception.builder().message("S3 payload read failed").cause(e).build();
         }
     }
 
@@ -181,7 +185,7 @@ public class CcStoreS3 implements CcStore {
         };
     }
 
-    private byte[] downloadBytesFromS3(String key) throws IOException {
+    private static byte[] downloadBytesFromS3(S3Client client, String bucket, String key) throws IOException {
         boolean spaces = key.contains(" ");
 
         if(spaces){
@@ -193,20 +197,11 @@ public class CcStoreS3 implements CcStore {
                 .key(key)
                 .build();
 
-        ResponseBytes<GetObjectResponse> responseBytes = awsS3.getObject(getObjectRequest, ResponseTransformer.toBytes());
+        ResponseBytes<GetObjectResponse> responseBytes = client.getObject(getObjectRequest, ResponseTransformer.toBytes());
         var response = responseBytes.response();
 
         System.out.println("Content-Type: " + response.contentType());
         return responseBytes.asByteArray();
-    }
-
-    private Payload readJsonModelPayloadFromBytes(byte[] bytes) throws Exception {
-        final ObjectMapper mapper = new ObjectMapper(); // jackson databind
-        try {
-            return mapper.readValue(bytes, Payload.class);
-        } catch (Exception ex) {
-            throw ex;
-        }
     }
 
     private void uploadToS3(String bucketName, String objectKey, byte[] fileBytes) {

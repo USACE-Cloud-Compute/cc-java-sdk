@@ -29,18 +29,32 @@ public class PayloadAttributes {
         return attributes.keySet();
     }
 
-    @SuppressWarnings("unchecked")
-    public <T> Optional<T> get(String name) throws IllegalArgumentException{
-        Object val = attributes.get(name);
-        if (val==null){
-            return Optional.empty();
-        }else{
-            try {
-                T tval =  (T) val;
-                return Optional.of(tval);
-            } catch (ClassCastException e) {
-                throw new IllegalArgumentException("Invalid type cast.", e);
-            }  
+    private Object lookup(String name) {
+        return attributes == null ? null : attributes.get(name);
+    }
+
+    /**
+     * The caller is responsible for the value type. Use {@link #get(String, Class)}
+     * to check the type at lookup time.
+     */
+    public <T> Optional<T> get(String name) {
+        // The original API has no runtime class token for T.
+        @SuppressWarnings("unchecked")
+        T value = (T) lookup(name);
+        return Optional.ofNullable(value);
+    }
+
+    /**
+     * Returns an empty Optional for absent or null attributes.
+     * @throws IllegalArgumentException if a present value is incompatible with type
+     */
+    public <T> Optional<T> get(String name, Class<T> type) {
+        Object value = lookup(name);
+        try {
+            return Optional.ofNullable(type.cast(value));
+        } catch (ClassCastException cause) {
+            throw new IllegalArgumentException(
+                    "Attribute '" + name + "' must be of type " + type.getTypeName(), cause);
         }
     }
 
@@ -49,19 +63,5 @@ public class PayloadAttributes {
         newmap.putAll(this.attributes);
         newmap.putAll(pa.attributes);
         return new PayloadAttributes(newmap);
-    }
-
-    //@TODO delete if uneccesary
-    @SuppressWarnings("unchecked")
-    public <T> Optional<T> getAlt1(String name, Class<T> clazz) throws IllegalArgumentException{
-        Object val = attributes.get(name);
-        if (val==null){
-            return Optional.empty();
-        }else{
-            if (clazz.isInstance(val)){
-                return Optional.of((T)val);
-            }
-            throw new IllegalArgumentException("Incorrect type");   
-        }
     }
 }

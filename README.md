@@ -2,6 +2,29 @@
 
 This is the SDK implementation for authoring Java cloud compute plugins.
 
+## Payload attributes
+
+Use `get(key, type)` to check the value type when reading an attribute.
+The plugin decides which attributes are required.
+
+```java
+PayloadAttributes attrs = payload.getAttributes();
+String simulation = attrs.get("simulation", String.class)
+    .orElseThrow(() -> new IllegalArgumentException("Missing simulation"));
+int count = attrs.get("count", Integer.class).orElse(1);
+```
+
+A missing map, absent key or JSON null returns `Optional.empty()`. A type mismatch
+throws `IllegalArgumentException` with the original `ClassCastException` as its cause.
+Use boxed types such as `Integer.class`. The SDK leaves blank strings unchanged
+and does not convert values or check collection element types.
+
+Existing calls to `get(key)` still work, but cannot check the requested type at
+runtime.
+
+Run the isolated tests without storage credentials using
+`./gradlew test --tests '*OptionalAttributeTest' --tests '*S3FailureTest'`.
+
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):
