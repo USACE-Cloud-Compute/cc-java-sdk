@@ -225,7 +225,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
         try {
             data = downloadBytesFromS3(path);
         } catch (Exception e) {
-            throw new RemoteException(e.toString());
+            throw new RemoteException("S3 object download failed", e);
         }
         return data;
     }
