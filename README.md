@@ -138,8 +138,9 @@ uses reviewed assertions and needs no Go installation or sibling checkout.
 Both SDKs accept omitted, null and empty collections, retain repeated actions
 in order, parse scoped attributes and store references, and accept unnamed
 stores and actions at this stage. Both ignore extra fields on stores, inputs
-and outputs and reject an object in place of the actions array. Java assertions
-also capture its current nulls, empty arrays and numeric types.
+and outputs and reject an object in place of the actions array. In Java, omitted
+or null `stores`, `inputs` and `outputs` become empty arrays on payloads and
+actions. Omitted or null `attributes` and top-level `actions` remain null.
 
 The [test](src/test/java/usace/cc/plugin/api/GoPayloadCompatibilityTest.java)
 keeps known differences in `checkJavaDifference`. A passing test there confirms
