@@ -1,11 +1,18 @@
 package usace.cc.plugin.api;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 
 public class DataSource {
+    @JsonAnyGetter
+    @JsonAnySetter
+    private final Map<String, JsonNode> extensions = new LinkedHashMap<>();
 
     @JsonProperty
     private String name;

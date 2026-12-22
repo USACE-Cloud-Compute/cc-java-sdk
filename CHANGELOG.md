@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve unknown JSON properties on payloads, actions, stores, inputs and
+  outputs across edits. Serialize payload and action attributes directly under
+  `attributes` instead of nesting them under `attributes.attributes`.
+
 - Treat omitted or null stores, inputs and outputs as empty arrays on payloads
   and actions so lookups can continue to a configured parent (#11).
 

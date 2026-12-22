@@ -137,18 +137,25 @@ uses reviewed assertions and needs no Go installation or sibling checkout.
 
 Both SDKs accept omitted, null and empty collections, retain repeated actions
 in order, parse scoped attributes and store references, and accept unnamed
-stores and actions at this stage. Both ignore extra fields on stores, inputs
+stores and actions at this stage. Both accept extra fields on stores, inputs
 and outputs and reject an object in place of the actions array. In Java, omitted
 or null `stores`, `inputs` and `outputs` become empty arrays on payloads and
 actions. Omitted or null `attributes` and top-level `actions` remain null.
 
+Both Java readers retain unknown JSON properties on payloads, actions, stores,
+inputs and outputs. After editing a known field, the tests serialize the payload
+with Jackson and compare `future` with its original value at the same JSON path.
+Payload and action attributes serialize directly under `attributes`.
+The readers still reject case variants of known payload and action keys,
+payload `payloadAttributes` and action `params` to avoid silently ignoring configuration.
+
 The [test](src/test/java/usace/cc/plugin/api/GoPayloadCompatibilityTest.java)
-keeps known differences in `checkJavaDifference`. A passing test there confirms
+keeps known parsing differences in `checkJavaDifference`. A passing test there confirms
 the observed Java behavior. Move the case into the shared checks when resolved.
 
 | Fixture | Go observation | Current Java observation |
 | --- | --- | --- |
-| `unknownRoot`, `unknownAction` | Ignores `future` and keeps known fields | Rejects `future` |
+| `unknownRoot`, `unknownAction`, `unknownStore`, `unknownInput`, `unknownOutput` | Ignores `future` and keeps known fields | Retains `future` on serialization |
 | `legacyAttributes` | Reads `attributes.value` as `current` | Rejects `payloadAttributes` |
 | `paramsOnly`, `paramsAndAttributes` | Ignores action `params` and reads `attributes` when present | Rejects action `params` |
 | `mixedCase` | Reads `Actions`, `Name` and `Type` | Rejects `Actions` |
