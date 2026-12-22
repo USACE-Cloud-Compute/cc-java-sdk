@@ -22,9 +22,6 @@ and does not convert values or check collection element types.
 Existing calls to `get(key)` still work, but cannot check the requested type at
 runtime.
 
-Run the isolated tests without storage credentials using
-`./gradlew test --tests '*OptionalAttributeTest' --tests '*S3FailureTest'`.
-
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):
@@ -52,7 +49,7 @@ is pushed. It validates that the tag is `vMAJOR.MINOR.PATCH` (for example,
 
 **Tests are temporarily skipped in the release workflow.** Compilation and
 packaging failures still block publishing, but this is not yet a tested-release
-gate. See the CI test follow-up below.
+gate.
 
 The tag, without its `v`, supplies the published version through Gradle's
 `releaseVersion` property. No matching version edit in `build.gradle` is needed.
@@ -95,31 +92,16 @@ For local downloads, use a GitHub username and a classic PAT with `read:packages
 (plus any required organization authorization). Consumer Actions workflows can
 use their `GITHUB_TOKEN` where package access permits it. Never commit tokens.
 
-## CI test follow-up
+## Local tests
 
-The current tests assume a configured plugin environment rather than a clean
-GitHub runner. The team should address these before enabling the release test gate:
+Run `./gradlew test` with Java 17. On Windows use `.\gradlew.bat test`.
+Once Gradle has cached the dependencies, use `./gradlew --offline test --rerun-tasks`
+to repeat the suite. Gradle offline mode only controls dependency resolution.
 
-- **`PluginManagerTest`, `PayloadTest`, and `PayloadAttributeTest`:** initialize
-  `PluginManager`, which defaults to S3 payload loading. Supply deterministic local
-  payload fixtures and explicitly set the required environment variables. The
-  existing filesystem store may help avoid real AWS access.
-- **`IOManagerTest`:** uses remote S3 objects and `/data/testfile`. Use a seeded,
-  isolated S3-compatible test service or a dedicated test bucket, temporary local
-  directories, and independent setup/cleanup for every test. Tests must not depend
-  on execution order or production data.
-- **`EventStoreTest`:** supply a disposable TileDB store and its required runtime
-  configuration; assert the returned data rather than only printing it, and fail
-  instead of silently passing when the expected store is missing.
-- **`SubstituterTest`:** appears self-contained; keep this kind of test in the
-  default unit-test suite.
-- Separate external-service integration tests from unit tests using JUnit tags
-  and/or a dedicated Gradle test task. Document service startup, fixture seeding,
-  required environment variables, and cleanup. Keep credentials out of fixtures
-  and never run tests that write against production storage.
+The tests need no AWS credentials, running services or preconfigured storage.
+Each manager case starts a fresh Java process with an explicit filesystem
+environment and its own temporary directory. The fixture in `src/test/resources/payload`
+uses the local store. The tests seed files as needed and JUnit removes them afterward.
+The S3 failure tests use a small client stub. Live S3 and TileDB are outside this suite.
 
-Once ready, remove `-x test` from the workflow's build command (and its temporary
-skip comment), run any required integration-test task before publication, and
-upload `build/reports/tests/` and `build/test-results/` even when tests fail.
-Consider also running the same checks on pull requests so failures are caught
-before a release tag is pushed.
+See `build/reports/tests/test/index.html` for results.

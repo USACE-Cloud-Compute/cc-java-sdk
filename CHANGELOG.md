@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Run SDK tests without cloud credentials using isolated filesystem fixtures.
+  Check all six substitution tokens and remove the obsolete TileDB test.
+
 - Upload the bundled SDK JAR to an existing GitHub Release without replacing
   its notes or existing assets.
 

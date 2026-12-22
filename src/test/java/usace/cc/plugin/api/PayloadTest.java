@@ -1,29 +1,28 @@
 package usace.cc.plugin.api;
 
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
-import usace.cc.plugin.api.IOManager.InvalidDataStoreException;
-
-public class PayloadTest {
-
-    private PluginManager pm;
-    private Payload payload;
-
-    @BeforeEach
-    void setUp() throws InvalidDataStoreException {
-        pm = PluginManager.getInstance();
-        payload = pm.getPayload();            
+class PayloadTest {
+    static Payload readPayload() throws IOException {
+        try (var input = PayloadTest.class.getResourceAsStream("/payload")) {
+            return new ObjectMapper().readValue(input, Payload.class);
+        }
     }
 
-    @Test 
-    void getActions(){
-        var actions = payload.getActions();
-        int expectedNumberOfActions = 1;
-        int numberOfActions = actions.length;
-        if (numberOfActions!=expectedNumberOfActions){
-            Assertions.fail(String.format("Expected %d actions, found %d",expectedNumberOfActions,numberOfActions));
-        }
+    @Test
+    void getActions() throws IOException {
+        var actions = readPayload().getActions();
+        assertEquals(1, actions.length);
+        assertEquals("action1", actions[0].getType());
+    }
+
+    @Test
+    void actionAttributeIsLiteralBeforeInitialization() throws IOException {
+        var attributes = readPayload().getActions()[0].getAttributes();
+        assertEquals("{ENV::CC_ROOT}", attributes.get("myccroot").orElseThrow());
     }
 }

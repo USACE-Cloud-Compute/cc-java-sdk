@@ -31,6 +31,7 @@ public class SubstituterTest {
         var expectedVals = new ArrayList<EmbeddedVar>();
 
         var ev1 = new EmbeddedVar();
+        ev1.template = "{ATTR::scenario}";
         ev1.type="ATTR";
         ev1.varname="scenario";
         ev1.isArrayOrMap=false;
@@ -39,6 +40,7 @@ public class SubstituterTest {
         expectedVals.add(ev1);
 
         var ev2 = new EmbeddedVar();
+        ev2.template = "{ENV::CC_EVENT_IDENTIFIER}";
         ev2.type="ENV";
         ev2.varname="CC_EVENT_IDENTIFIER";
         ev2.isArrayOrMap=false;
@@ -47,6 +49,7 @@ public class SubstituterTest {
         expectedVals.add(ev2);
 
         var ev3 = new EmbeddedVar();
+        ev3.template = "{ATTR::testnumberarray[]}";
         ev3.type="ATTR";
         ev3.varname="testnumberarray";
         ev3.isArrayOrMap=true;
@@ -55,6 +58,7 @@ public class SubstituterTest {
         expectedVals.add(ev3);
 
         var ev4 = new EmbeddedVar();
+        ev4.template = "{ATTR::testnumberarray[2]}";
         ev4.type="ATTR";
         ev4.varname="testnumberarray";
         ev4.isArrayOrMap=true;
@@ -63,6 +67,7 @@ public class SubstituterTest {
         expectedVals.add(ev4);
 
         var ev5 = new EmbeddedVar();
+        ev5.template = "{ATTR::testobject['key1']}";
         ev5.type="ATTR";
         ev5.varname="testobject";
         ev5.isArrayOrMap=true;
@@ -71,6 +76,7 @@ public class SubstituterTest {
         expectedVals.add(ev5);
 
         var ev6 = new EmbeddedVar();
+        ev6.template = "{ATTR::testobject[\"key1\"]}";
         ev6.type="ATTR";
         ev6.varname="testobject";
         ev6.isArrayOrMap=true;
