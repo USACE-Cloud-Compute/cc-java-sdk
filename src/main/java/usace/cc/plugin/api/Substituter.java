@@ -58,6 +58,16 @@ public class Substituter {
         ")?\\}"
     );
 
+    static String substitutePathVariables(String path, Map<String, String> templateVars) {
+        if (path == null || templateVars.isEmpty()) {
+            return path;
+        }
+        return substitutionPattern.matcher(path).replaceAll(match -> {
+            String value = "VAR".equals(match.group(1)) ? templateVars.get(match.group(2)) : null;
+            return Matcher.quoteReplacement(value == null ? match.group() : value);
+        });
+    }
+
     public static List<EmbeddedVar> match(String subval){
         Matcher matcher = substitutionPattern.matcher(subval);
         var embeddedVars = new ArrayList<EmbeddedVar>();
@@ -86,15 +96,15 @@ public class Substituter {
         var embeddedVars = match(template);
         for (var ev : embeddedVars){
 
-            //if this is an ATTR sub, and we are disallowing ATTR subss, then skip the loop item
-            if (ev.type=="ATTR" && !allowAttrSubstitution){
+            // VAR belongs to a later file operation. Leave it in the template.
+            if ("VAR".equals(ev.type) || ("ATTR".equals(ev.type) && !allowAttrSubstitution)) {
                 continue;
             }
 
             //process the substitution
             var evVal = getSubstitutionValue(ev, attributes);
             if(evVal==null){
-                throw new InvalidSubstitutionException(String.format("invalid substitution for %s in %s", ev.varname, template));
+                throw new InvalidSubstitutionException(String.format("Missing %s::%s for %s", ev.type, ev.varname, templateKey));
             }
              
             if (evVal instanceof String){

@@ -64,7 +64,8 @@
     {
       "name": "test-in1",
       "paths": {
-        "default": "mockdata.txt"
+        "default": "mockdata.txt",
+        "run": "{ENV::CC_ROOT}/{ATTR::scenario}/{VAR::run}/{VAR::run}.bin"
       },
       "store_name": "local"
     },
@@ -94,7 +95,8 @@
     {
       "name": "test-out2",
       "paths": {
-        "default": "mockdata.txt"
+        "default": "mockdata.txt",
+        "run": "{ENV::CC_ROOT}/{ATTR::scenario}/{VAR::run}/{VAR::run}.bin"
       },
       "store_name": "local"
     }

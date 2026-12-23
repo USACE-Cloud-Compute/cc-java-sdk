@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Add per-call VAR substitution to data source path lookup, reads, writes
+  and file copies. Existing overloads keep literal paths. Each operation
+  can supply different values without changing the original template.
+  Test action attribute list expansion with deferred VAR tokens and
+  document the difference between Java and Go generated keys.
+
+- Resolve ENV in payload and action attributes. Keep payload ATTR tokens
+  literal and resolve action ATTR tokens against the initialized payload
+  (#1). Jobs referencing action-only sibling attributes now fail unless
+  the payload supplies the key. Action values still override payload values
+  in action paths. Preserve VAR tokens and omit template values from
+  missing-variable errors.
+
 - Test typed attribute defaults, required values, numeric limits and mixed
   lists. Document differences from Go for nulls and type conversions.
 

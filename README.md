@@ -69,6 +69,80 @@ In `largeInteger`, Java reads `9007199254740993` as an exact `Long`.
 Go rounds it to `9007199254740992` in a `float64`. Plugins using this number
 as an event ID could look up different events for the same payload.
 
+### Substitution during initialization
+
+`PluginManager` resolves templates before action dispatch. The lookup scope
+depends on where the template appears.
+
+| Template location | Available values |
+| --- | --- |
+| Payload attributes | Environment variables only. `{ATTR::key}` stays literal. |
+| Payload input and output names, paths and data paths | Environment and initialized payload attributes |
+| Action attributes | Environment and initialized payload attributes |
+| Action input and output names, paths and data paths | Environment and both attribute maps. Action values win. |
+
+For example, suppose the payload sets `root` to `{ENV::CC_ROOT}` and
+`CC_ROOT=jobs`. An action with `root=local` and `source={ATTR::root}`
+gets `source=jobs`. Its output path `{ATTR::root}/{ATTR::source}` becomes
+`local/jobs`. Move any value referenced by a sibling action attribute
+to the payload if the job previously relied on action-local lookup.
+
+An empty environment value inserts an empty string. A missing environment
+variable or missing top-level attribute in an active lookup causes
+`IOManager.InvalidDataStoreException` with an
+`InvalidSubstitutionException` cause. Go at `7fa12ab` can silently insert
+an empty string for a missing environment variable.
+
+Store parameters and `{VAR::file}` tokens are outside this initialization step.
+
+### Expanding an action attribute over a list
+
+Given a payload attribute `"sites": ["a", "b"]`, the action attribute
+`"job": "{ATTR::sites[]}/{VAR::run}"` expands during initialization.
+Java replaces `job` with two entries.
+
+```json
+{"job-0": "a/{VAR::run}", "job-1": "b/{VAR::run}"}
+```
+
+An action output path of `{ATTR::job-1}.bin` becomes `b/{VAR::run}.bin`.
+Supplying `Map.of("run", "trial")` for a file operation resolves that path
+to `b/trial.bin`. The action attribute retains its VAR token.
+
+**Open compatibility question.** Should generated keys use list indices
+or values? Java and Python (`05aa719`) use indices for this example.
+Go (`7fa12ab`) uses values, producing `job-a` and `job-b`. Jobs that
+look up generated keys need to account for this difference.
+
+### Choosing a file at runtime
+
+Use `{VAR::name}` in a data source's `paths` when a plugin chooses a value
+for each file operation. For example, an output named `results` could have
+the following path.
+
+```json
+{"paths": {"default": "{ENV::CC_ROOT}/{ATTR::scenario}/{VAR::run}.bin"}}
+```
+
+With `CC_ROOT=jobs` and `scenario=base`, these calls write to
+`jobs/base/first.bin` and `jobs/base/second.bin` in the output store.
+
+```java
+action.put(firstBytes, "results", "default", null, Map.of("run", "first"));
+action.put(secondBytes, "results", "default", null, Map.of("run", "second"));
+```
+
+Both actions and payloads accept a final `Map<String, String>` argument on
+`get`, `getInputStream`, `put`, `copyFileToLocal`, `copyFilesToLocal`,
+`copyFileToRemote` and `copyFilesToRemote`. Preview the resolved path with
+`source.getPath("default", vars)`. The stored template stays unchanged.
+
+Only the selected store path is expanded. Data paths, names and local copy
+arguments stay unchanged. Values are inserted literally in one pass. An empty
+string removes the token. Missing keys leave tokens in the path, including
+when you call an overload without a map. Supply trusted path components and
+validate any user-provided values before calling the SDK.
+
 ## Store and data source lookup
 
 `PluginManager` links each action to its payload. An action searches its own

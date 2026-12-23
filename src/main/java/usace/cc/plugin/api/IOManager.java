@@ -237,6 +237,13 @@ public class IOManager {
  *                          stream copying
  */
     public void copyFilesToLocal(String dataSourceName, String pathkey, String localDir) throws IOException {
+        copyFilesToLocal(dataSourceName, pathkey, localDir, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public void copyFilesToLocal(String dataSourceName, String pathkey, String localDir,
+            Map<String, String> templateVars)
+            throws IOException {
         var input = new GetDataSourceInput(dataSourceName, DataSourceIOType.INPUT);
         Optional<DataSource> sourceOpt = getDataSource(input);
         if (sourceOpt.isPresent()){
@@ -247,7 +254,7 @@ public class IOManager {
                 FileStore fs = (FileStore)store.getSession();
 
                 //get object info
-                String relativePath=datasource.getPaths().get(pathkey);
+                String relativePath = datasource.getPath(pathkey, templateVars);
                 String basePath = (String)store.getParameters().get("root")
                         .orElseThrow(() -> new IOException("Root path not configured for store: " + store.getName()));
 
@@ -316,6 +323,13 @@ public class IOManager {
      * @throws DataStoreException if an error occurs while interacting with the data store
      */
     public void copyFileToLocal(String dataSourceName, String pathkey, String localPath) throws IOException, InvalidDataSourceException, DataStoreException{
+        copyFileToLocal(dataSourceName, pathkey, localPath, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public void copyFileToLocal(String dataSourceName, String pathkey, String localPath,
+            Map<String, String> templateVars)
+            throws IOException, InvalidDataSourceException, DataStoreException {
         Optional<DataSource> indsOpt = getDataSource(new GetDataSourceInput(dataSourceName, DataSourceIOType.INPUT));
         if (!indsOpt.isPresent()){
             throw new InvalidDataSourceException("Data source not found");
@@ -323,7 +337,7 @@ public class IOManager {
 
         DataSource inds = indsOpt.get();
         
-        try (InputStream is = getInputStream(inds, pathkey)) {
+        try (InputStream is = getInputStream(inds, pathkey, templateVars)) {
             byte[] bytes = is.readAllBytes();
             File outfile = new File(localPath);
            
@@ -364,11 +378,18 @@ public class IOManager {
      * @throws DataStoreException if an error occurs while interacting with the data store
      */
     public byte[] get(String dataSourceName, String pathName, String dataPathName) throws IOException, InvalidDataSourceException, DataStoreException{
+        return get(dataSourceName, pathName, dataPathName, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public byte[] get(String dataSourceName, String pathName, String dataPathName,
+            Map<String, String> templateVars)
+            throws IOException, InvalidDataSourceException, DataStoreException {
         //@TODO what do do with dataPathName
         Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(dataSourceName, DataSourceIOType.INPUT));
         if (dsOpt.isPresent()){
             var ds = dsOpt.get();
-            return getInputStream(ds, pathName).readAllBytes();
+            return get(ds, pathName, dataPathName, templateVars);
         }
         throw new InvalidDataSourceException(String.format("invalid data source. Name: %s, Path: %s, DataPath: %s",dataSourceName,pathName,dataPathName));
     }
@@ -391,7 +412,16 @@ public class IOManager {
      * @throws DataStoreException if an error occurs while interacting with the data store
      */
     public byte[] get(DataSource ds, String pathName, String dataPathName) throws IOException, InvalidDataSourceException, DataStoreException{
-            return getInputStream(ds, pathName).readAllBytes();
+        return get(ds, pathName, dataPathName, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public byte[] get(DataSource ds, String pathName, String dataPathName,
+            Map<String, String> templateVars)
+            throws IOException, InvalidDataSourceException, DataStoreException {
+        try (var stream = getInputStream(ds, pathName, templateVars)) {
+            return stream.readAllBytes();
+        }
     }
 
     /**
@@ -408,11 +438,18 @@ public class IOManager {
      *         present, or if an underlying {@code InvalidDataStoreException} occurs
      */
     public InputStream getInputStream(DataSource dataSource, String pathKey) throws InvalidDataSourceException, DataStoreException{
+        return getInputStream(dataSource, pathKey, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public InputStream getInputStream(DataSource dataSource, String pathKey,
+            Map<String, String> templateVars)
+            throws InvalidDataSourceException, DataStoreException {
         try{
             Optional<FileStore> fdsOpt = getStoreSession(dataSource.getStoreName());
             if(fdsOpt.isPresent()){
                 var fds = fdsOpt.get();
-                String filepath=dataSource.getPaths().get(pathKey);
+                String filepath = dataSource.getPath(pathKey, templateVars);
                 return fds.get(filepath).getContent();
             }
             throw new InvalidDataSourceException("Unable to get input stream from the data source");
@@ -440,6 +477,13 @@ public class IOManager {
      * @throws DataStoreException if an error occurs while interacting with the data store
      */
     public PutObjectOutput put(byte[] data, String dataSourceName, String pathKey, String dataPathName) throws IOException, InvalidDataSourceException, InvalidDataStoreException, DataStoreException{
+        return put(data, dataSourceName, pathKey, dataPathName, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public PutObjectOutput put(byte[] data, String dataSourceName, String pathKey, String dataPathName,
+            Map<String, String> templateVars)
+            throws IOException, InvalidDataSourceException, InvalidDataStoreException, DataStoreException {
         Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(dataSourceName, DataSourceIOType.OUTPUT));
         if (dsOpt.isPresent()){
             var ds = dsOpt.get();
@@ -447,7 +491,7 @@ public class IOManager {
             if (fdsOpt.isPresent()){
                 var fds = fdsOpt.get();
                 ByteArrayInputStream bais = new ByteArrayInputStream(data);
-                String filepath=ds.getPaths().get(pathKey);
+                String filepath = ds.getPath(pathKey, templateVars);
                 return fds.put(bais, filepath);
             } else {
                 throw new InvalidDataStoreException("Datastore not found");
@@ -474,6 +518,13 @@ public class IOManager {
      * @throws DataStoreException if an error occurs while interacting with the data store
      */
     public void copyFileToRemote(String destinationName, String pathKey, String localPath) throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException{
+        copyFileToRemote(destinationName, pathKey, localPath, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public void copyFileToRemote(String destinationName, String pathKey, String localPath,
+            Map<String, String> templateVars)
+            throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException {
         Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(destinationName, DataSourceIOType.OUTPUT));
         if(dsOpt.isPresent()){
             var ds = dsOpt.get();
@@ -481,26 +532,33 @@ public class IOManager {
             if(fdsOpt.isPresent()){
                 var fdstore = fdsOpt.get();
                 File localFile = new File(localPath);
-                InputStream reader = new FileInputStream(localFile);
-                String filepath=ds.getPaths().get(pathKey);
-                fdstore.put(reader, filepath);
+                String filepath = ds.getPath(pathKey, templateVars);
+                try (InputStream reader = new FileInputStream(localFile)) {
+                    fdstore.put(reader, filepath);
+                }
             }    
         } 
     }
 
     public void copyFilesToRemote(String destinationName, String pathKey, String localPathString) throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException{
+        copyFilesToRemote(destinationName, pathKey, localPathString, Map.of());
+    }
+
+    /** Resolves VAR tokens in the store path with values supplied for this call. */
+    public void copyFilesToRemote(String destinationName, String pathKey, String localPathString,
+            Map<String, String> templateVars)
+            throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException {
         Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(destinationName, DataSourceIOType.OUTPUT));
         if(dsOpt.isPresent()){
             var ds = dsOpt.get();
-            var dsPath = ds.getPath(pathKey);
+            var dsPath = ds.getPath(pathKey, templateVars);
             Optional<FileStore> fdsOpt = getStoreSession(ds.getStoreName());
             var fds = fdsOpt.get();
             Path localPath = Path.of(localPathString);
             try (Stream<Path> paths = Files.walk(localPath)) {
                 paths.forEach((p)->{
                     if (Files.isRegularFile(p)){
-                        try{
-                            InputStream reader = new FileInputStream(p.toFile());
+                        try (InputStream reader = new FileInputStream(p.toFile())) {
                             String relativePath = p.toString().replace(localPathString, "");
                             String remotePath = Paths.get(dsPath,relativePath).toString();
                             fds.put(reader, remotePath);
