@@ -65,6 +65,31 @@ final class StorageProbe {
             Files.write(directory.resolve("a." + ext), DATA);
         }
         job.copyFilesToRemote("out", "default", directory.getParent().toString());
+        // A failed acknowledgement may arrive after the service commits the object.
+        var attempts = new ArrayList<String>();
+        ds.setSession(new FileStoreLocal() {
+            @Override public GetObjectOutput get(String key) throws DataStoreException {
+                return files.get(key);
+            }
+            @Override public void delete(String key) throws DataStoreException {
+                files.delete(key);
+            }
+            @Override public PutObjectOutput put(InputStream data, String key) throws DataStoreException {
+                attempts.add(key);
+                var result = files.put(data, key);
+                if (attempts.size() == 3) throw new DataStoreException("lost acknowledgement");
+                return result;
+            }
+        });
+        Files.writeString(directory.resolve("a.dbf"), "changed");
+        Files.writeString(directory.resolve("a.new"), "new");
+        Files.writeString(directory.resolve("a.prj"), "changed");
+        assertThrows(DataStoreException.class,
+                () -> job.copyFilesToRemote("out", "default", directory.getParent().toString()));
+        assertEquals(List.of("dir/nested/a.dbf", "dir/nested/a.new", "dir/nested/a.prj",
+                "dir/nested/a.prj", "dir/nested/a.dbf"), attempts);
+        ds.setSession(session);
+        // The listing and download below must still match all original sidecars.
         files.copy(files, "dir\\nested\\a.shp", "dir-other/extra");
         check(root, "models/dir-other/extra");
         var names = new ArrayList<String>();

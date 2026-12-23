@@ -1,0 +1,6 @@
+{
+  "attributes": {},
+  "stores":[{"name":"local","store_type":"FS","params":{"root":"build/output"}}],
+  "outputs":[{"name":"result","store_name":"local","paths":{"default":"files"}}],
+  "actions":[{"name":"publish"}]
+}

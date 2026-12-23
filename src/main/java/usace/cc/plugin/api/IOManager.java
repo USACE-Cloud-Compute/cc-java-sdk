@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
@@ -507,19 +506,7 @@ public class IOManager {
                 .orElseThrow(() -> new InvalidDataSourceException("Output data source not found"));
         FileStore store = requireOutputStore(ds);
         String dsPath = ds.getPath(pathKey, templateVars);
-        try (Stream<Path> paths = Files.walk(Path.of(localPathString))) {
-            var files = paths.filter(Files::isRegularFile).sorted().iterator();
-            while (files.hasNext()) {
-                Path file = files.next();
-                String relativePath = Path.of(localPathString).relativize(file).toString();
-                String remotePath = Storage.key(dsPath, relativePath);
-                try (InputStream reader = Files.newInputStream(file)) {
-                    store.put(reader, remotePath);
-                }
-            }
-        } catch (UncheckedIOException e) {
-            throw e.getCause();
-        }
+        DirectoryUpload.publish(store, Path.of(localPathString), dsPath);
     }
 
     /**

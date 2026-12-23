@@ -1,0 +1,15 @@
+plugins { id 'application' }
+
+dependencies {
+    implementation files(fileTree('../../build/libs') { include '*-all.jar' }.singleFile)
+}
+
+application { mainClass = 'Publish' }
+
+run {
+    environment 'CC_STORE_TYPE', 'FS'
+    environment 'FSB_ROOT_PATH', projectDir.absolutePath
+    environment 'CC_ROOT', '.'
+    environment 'CC_PAYLOAD_ID', providers.gradleProperty('job').getOrElse('job')
+    environment 'CC_EVENT_IDENTIFIER', '1'
+}

@@ -1,0 +1,1011 @@
+public abstract class usace.cc.plugin.api.action_runner.ActionRunnerBase {
+  public usace.cc.plugin.api.Logger log;
+    descriptor: Lusace/cc/plugin/api/Logger;
+  public usace.cc.plugin.api.action_runner.ActionRunnerBase();
+    descriptor: ()V
+
+  public usace.cc.plugin.api.PluginManager getPm();
+    descriptor: ()Lusace/cc/plugin/api/PluginManager;
+
+  public void setPm(usace.cc.plugin.api.PluginManager);
+    descriptor: (Lusace/cc/plugin/api/PluginManager;)V
+
+  public usace.cc.plugin.api.Action getAction();
+    descriptor: ()Lusace/cc/plugin/api/Action;
+
+  public void setAction(usace.cc.plugin.api.Action);
+    descriptor: (Lusace/cc/plugin/api/Action;)V
+
+  public java.lang.String getName();
+    descriptor: ()Ljava/lang/String;
+
+  public void setName(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.Action extends usace.cc.plugin.api.IOManager {
+  public usace.cc.plugin.api.Action();
+    descriptor: ()V
+
+  public java.lang.String getName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getType();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getDescription();
+    descriptor: ()Ljava/lang/String;
+}
+public class usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError extends java.lang.Exception {
+  public usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+}
+public class usace.cc.plugin.api.DataSource {
+  public usace.cc.plugin.api.DataSource();
+    descriptor: ()V
+
+  public java.lang.String getId();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getName();
+    descriptor: ()Ljava/lang/String;
+
+  public void setName(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public java.util.Map<java.lang.String, java.lang.String> getPaths();
+    descriptor: ()Ljava/util/Map;
+
+  public java.lang.String getPath(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+
+  public void setPaths(java.util.Map<java.lang.String, java.lang.String>);
+    descriptor: (Ljava/util/Map;)V
+
+  public java.util.Optional<java.util.Map<java.lang.String, java.lang.String>> getDataPaths();
+    descriptor: ()Ljava/util/Optional;
+
+  public void setDataPaths(java.util.Map<java.lang.String, java.lang.String>);
+    descriptor: (Ljava/util/Map;)V
+
+  public java.lang.String getStoreName();
+    descriptor: ()Ljava/lang/String;
+}
+public class usace.cc.plugin.api.DataStore {
+  public usace.cc.plugin.api.DataStore();
+    descriptor: ()V
+
+  public java.lang.String getName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getId();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.StoreType getStoreType();
+    descriptor: ()Lusace/cc/plugin/api/StoreType;
+
+  public usace.cc.plugin.api.PayloadAttributes getParameters();
+    descriptor: ()Lusace/cc/plugin/api/PayloadAttributes;
+
+  public java.lang.String getDsProfile();
+    descriptor: ()Ljava/lang/String;
+
+  public <T> T session(java.lang.Class<T>);
+    descriptor: (Ljava/lang/Class;)Ljava/lang/Object;
+
+  public java.lang.Object getSession();
+    descriptor: ()Ljava/lang/Object;
+
+  public java.lang.Object getRawSession();
+    descriptor: ()Ljava/lang/Object;
+
+  public void setSession(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)V
+}
+public class usace.cc.plugin.api.DataStore$DataStoreException extends java.lang.Exception {
+  public usace.cc.plugin.api.DataStore$DataStoreException(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+
+  public usace.cc.plugin.api.DataStore$DataStoreException(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.DataStoreTypeRegistry {
+  public static java.util.Map<usace.cc.plugin.api.StoreType, java.lang.Class<?>> registry;
+    descriptor: Ljava/util/Map;
+  public usace.cc.plugin.api.DataStoreTypeRegistry();
+    descriptor: ()V
+
+  public static <T> java.util.Optional<T> newStore(usace.cc.plugin.api.StoreType);
+    descriptor: (Lusace/cc/plugin/api/StoreType;)Ljava/util/Optional;
+}
+public class usace.cc.plugin.api.Error {
+  public usace.cc.plugin.api.Error();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.GetDataSourceInput {
+  public usace.cc.plugin.api.DataSourceIOType getDataSourceIOType();
+    descriptor: ()Lusace/cc/plugin/api/DataSourceIOType;
+
+  public java.lang.String getDataSourceName();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.GetDataSourceInput(java.lang.String, usace.cc.plugin.api.DataSourceIOType);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/DataSourceIOType;)V
+}
+public class usace.cc.plugin.api.GetObjectInput {
+  public usace.cc.plugin.api.GetObjectInput(java.lang.String, usace.cc.plugin.api.StoreType, java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/StoreType;Ljava/lang/String;Ljava/lang/String;)V
+
+  public java.lang.String getFileName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getFileExtension();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.StoreType getSourceStoreType();
+    descriptor: ()Lusace/cc/plugin/api/StoreType;
+
+  public java.lang.String getSourceRootPath();
+    descriptor: ()Ljava/lang/String;
+}
+public class usace.cc.plugin.api.GetObjectOutput {
+  public usace.cc.plugin.api.GetObjectOutput(java.io.InputStream, java.lang.String);
+    descriptor: (Ljava/io/InputStream;Ljava/lang/String;)V
+
+  public java.io.InputStream getContent();
+    descriptor: ()Ljava/io/InputStream;
+
+  public void setContent(java.io.InputStream);
+    descriptor: (Ljava/io/InputStream;)V
+
+  public java.lang.String getContentType();
+    descriptor: ()Ljava/lang/String;
+
+  public void setContentType(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.IOManager {
+  public usace.cc.plugin.api.IOManager();
+    descriptor: ()V
+
+  public usace.cc.plugin.api.PayloadAttributes getAttributes();
+    descriptor: ()Lusace/cc/plugin/api/PayloadAttributes;
+
+  public void setAttributes(java.util.Map<java.lang.String, java.lang.Object>);
+    descriptor: (Ljava/util/Map;)V
+
+  public usace.cc.plugin.api.DataStore[] getStores();
+    descriptor: ()[Lusace/cc/plugin/api/DataStore;
+
+  public usace.cc.plugin.api.DataSource[] getInputs();
+    descriptor: ()[Lusace/cc/plugin/api/DataSource;
+
+  public usace.cc.plugin.api.DataSource[] getOutputs();
+    descriptor: ()[Lusace/cc/plugin/api/DataSource;
+
+  public void setParent(usace.cc.plugin.api.IOManager);
+    descriptor: (Lusace/cc/plugin/api/IOManager;)V
+
+  public java.util.Optional<usace.cc.plugin.api.DataStore> getStore(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+
+  public java.util.Optional<usace.cc.plugin.api.DataSource> getDataSource(usace.cc.plugin.api.GetDataSourceInput) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException;
+    descriptor: (Lusace/cc/plugin/api/GetDataSourceInput;)Ljava/util/Optional;
+
+  public java.util.Optional<usace.cc.plugin.api.DataSource> getInputDataSource(java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException;
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+
+  public java.util.Optional<usace.cc.plugin.api.DataSource> getOutputDataSource(java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException;
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+
+  public void copyFilesToLocal(java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+  public void copyFileToLocal(java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException, usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+  public byte[] get(java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException, usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
+
+  public byte[] get(usace.cc.plugin.api.DataSource, java.lang.String, java.lang.String) throws java.io.IOException, usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/DataSource;Ljava/lang/String;Ljava/lang/String;)[B
+
+  public java.io.InputStream getInputStream(usace.cc.plugin.api.DataSource, java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/DataSource;Ljava/lang/String;)Ljava/io/InputStream;
+
+  public usace.cc.plugin.api.PutObjectOutput put(byte[], java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException, usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.IOManager$InvalidDataStoreException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: ([BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lusace/cc/plugin/api/PutObjectOutput;
+
+  public void copyFileToRemote(java.lang.String, java.lang.String, java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.IOManager$InvalidDataStoreException, java.io.IOException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+  public void copyFilesToRemote(java.lang.String, java.lang.String, java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataSourceException, usace.cc.plugin.api.IOManager$InvalidDataStoreException, java.io.IOException, usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+  public <T> java.util.Optional<T> getStoreSession(java.lang.String) throws usace.cc.plugin.api.IOManager$InvalidDataStoreException;
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+}
+public class usace.cc.plugin.api.IOManager$InvalidDataSourceException extends java.lang.RuntimeException {
+  public usace.cc.plugin.api.IOManager$InvalidDataSourceException(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public usace.cc.plugin.api.IOManager$InvalidDataSourceException(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+}
+public class usace.cc.plugin.api.IOManager$InvalidDataStoreException extends java.lang.Exception {
+  public usace.cc.plugin.api.IOManager$InvalidDataStoreException(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public usace.cc.plugin.api.IOManager$InvalidDataStoreException(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+}
+public class usace.cc.plugin.api.Logger {
+  public usace.cc.plugin.api.Logger(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public void info(java.lang.String, java.lang.Object...);
+    descriptor: (Ljava/lang/String;[Ljava/lang/Object;)V
+
+  public void debug(java.lang.String, java.lang.Object...);
+    descriptor: (Ljava/lang/String;[Ljava/lang/Object;)V
+
+  public void warn(java.lang.String, java.lang.Object...);
+    descriptor: (Ljava/lang/String;[Ljava/lang/Object;)V
+
+  public void error(java.lang.String, java.lang.Object...);
+    descriptor: (Ljava/lang/String;[Ljava/lang/Object;)V
+
+  public void sendMessage(java.lang.String, java.lang.Object...);
+    descriptor: (Ljava/lang/String;[Ljava/lang/Object;)V
+
+  public static java.lang.Object[] append(java.lang.Object[], java.lang.Object[]);
+    descriptor: ([Ljava/lang/Object;[Ljava/lang/Object;)[Ljava/lang/Object;
+}
+public class usace.cc.plugin.api.Message {
+  public java.lang.String getMessage();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.Message(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.Payload extends usace.cc.plugin.api.IOManager {
+  public usace.cc.plugin.api.Payload();
+    descriptor: ()V
+
+  public usace.cc.plugin.api.Action[] getActions();
+    descriptor: ()[Lusace/cc/plugin/api/Action;
+}
+public class usace.cc.plugin.api.PayloadAttributes {
+  public usace.cc.plugin.api.PayloadAttributes(java.util.Map<java.lang.String, java.lang.Object>);
+    descriptor: (Ljava/util/Map;)V
+
+  public java.util.Map<java.lang.String, java.lang.Object> getAttributes();
+    descriptor: ()Ljava/util/Map;
+
+  public java.util.Set<java.util.Map$Entry<java.lang.String, java.lang.Object>> entrySet();
+    descriptor: ()Ljava/util/Set;
+
+  public java.util.Set<java.lang.String> keySet();
+    descriptor: ()Ljava/util/Set;
+
+  public <T> java.util.Optional<T> get(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+
+  public <T> java.util.Optional<T> get(java.lang.String, java.lang.Class<T>);
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;)Ljava/util/Optional;
+
+  public usace.cc.plugin.api.PayloadAttributes merge(usace.cc.plugin.api.PayloadAttributes);
+    descriptor: (Lusace/cc/plugin/api/PayloadAttributes;)Lusace/cc/plugin/api/PayloadAttributes;
+}
+public class usace.cc.plugin.api.PullObjectInput {
+  public usace.cc.plugin.api.PullObjectInput(java.lang.String, usace.cc.plugin.api.StoreType, java.lang.String, java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/StoreType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+  public java.lang.String getFileName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getFileExtension();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.StoreType getSourceStoreType();
+    descriptor: ()Lusace/cc/plugin/api/StoreType;
+
+  public java.lang.String getSourceRootPath();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getDestRootPath();
+    descriptor: ()Ljava/lang/String;
+}
+public class usace.cc.plugin.api.PutObjectInput {
+  public usace.cc.plugin.api.PutObjectInput(java.lang.String, usace.cc.plugin.api.StoreType, java.lang.String, java.lang.String, java.lang.String, usace.cc.plugin.api.ObjectState, byte[]);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/StoreType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lusace/cc/plugin/api/ObjectState;[B)V
+
+  public java.lang.String getFileName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getFileExtension();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.StoreType getDestinationStoreType();
+    descriptor: ()Lusace/cc/plugin/api/StoreType;
+
+  public usace.cc.plugin.api.ObjectState getObjectState();
+    descriptor: ()Lusace/cc/plugin/api/ObjectState;
+
+  public byte[] getData();
+    descriptor: ()[B
+
+  public java.lang.String getSourcePath();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getDestinationPath();
+    descriptor: ()Ljava/lang/String;
+}
+public class usace.cc.plugin.api.PutObjectOutput {
+  public usace.cc.plugin.api.PutObjectOutput(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)V
+
+  public java.lang.String getFilecode();
+    descriptor: ()Ljava/lang/String;
+
+  public void setFilecode(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public java.lang.String getHash();
+    descriptor: ()Ljava/lang/String;
+
+  public void setHash(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.SeedSet {
+  public usace.cc.plugin.api.SeedSet();
+    descriptor: ()V
+
+  public long getEventSeed();
+    descriptor: ()J
+
+  public long getRealizationSeed();
+    descriptor: ()J
+}
+public class usace.cc.plugin.api.Status {
+  public usace.cc.plugin.api.Status();
+    descriptor: ()V
+
+  public int getProgress();
+    descriptor: ()I
+
+  public usace.cc.plugin.api.Status$StatusLevel getStatus();
+    descriptor: ()Lusace/cc/plugin/api/Status$StatusLevel;
+}
+public class usace.cc.plugin.api.Substituter {
+  public usace.cc.plugin.api.Substituter();
+    descriptor: ()V
+
+  public static java.util.List<usace.cc.plugin.api.Substituter$EmbeddedVar> match(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/util/List;
+
+  public static java.lang.Object getSubstitutionValue(usace.cc.plugin.api.Substituter$EmbeddedVar, java.util.Map<java.lang.String, java.lang.Object>);
+    descriptor: (Lusace/cc/plugin/api/Substituter$EmbeddedVar;Ljava/util/Map;)Ljava/lang/Object;
+
+  public static java.util.Map<java.lang.String, java.lang.String> parameterSubstitution(java.lang.String, java.lang.String, java.util.Map<java.lang.String, java.lang.Object>, boolean);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Z)Ljava/util/Map;
+}
+public class usace.cc.plugin.api.Substituter$EmbeddedVar {
+  public java.lang.String template;
+    descriptor: Ljava/lang/String;
+  public java.lang.String type;
+    descriptor: Ljava/lang/String;
+  public java.lang.String varname;
+    descriptor: Ljava/lang/String;
+  public boolean isArrayOrMap;
+    descriptor: Z
+  public int arrayIndex;
+    descriptor: I
+  public java.lang.String mapIndex;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.Substituter$EmbeddedVar();
+    descriptor: ()V
+
+  public static usace.cc.plugin.api.Substituter$EmbeddedVar matcherToEmbeddedVar(java.util.regex.Matcher);
+    descriptor: (Ljava/util/regex/Matcher;)Lusace/cc/plugin/api/Substituter$EmbeddedVar;
+}
+public class usace.cc.plugin.api.Substituter$InvalidSubstitutionException extends java.lang.RuntimeException {
+}
+public class usace.cc.plugin.api.action_runner.ActionRunner$ActionRunnerException extends java.lang.Exception {
+  public usace.cc.plugin.api.action_runner.ActionRunner$ActionRunnerException(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+
+  public usace.cc.plugin.api.action_runner.ActionRunner$ActionRunnerException(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.action_runner.ActionRunnerRegistry {
+  public static usace.cc.plugin.api.action_runner.ActionRunnerRegistry getInstance();
+    descriptor: ()Lusace/cc/plugin/api/action_runner/ActionRunnerRegistry;
+
+  public usace.cc.plugin.api.action_runner.ActionRunnerRegistry();
+    descriptor: ()V
+
+  public void registerActionRunnerClass(java.lang.String, java.lang.Class<? extends usace.cc.plugin.api.action_runner.ActionRunner>);
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;)V
+
+  public java.util.Optional<java.lang.Class<? extends usace.cc.plugin.api.action_runner.ActionRunner>> getActionRunnerClass(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/util/Optional;
+}
+public class usace.cc.plugin.api.cloud.aws.AWSConfig {
+  public java.lang.String aws_config_name;
+    descriptor: Ljava/lang/String;
+  public java.lang.String aws_access_key_id;
+    descriptor: Ljava/lang/String;
+  public java.lang.String aws_secret_access_key_id;
+    descriptor: Ljava/lang/String;
+  public java.lang.String aws_region;
+    descriptor: Ljava/lang/String;
+  public java.lang.String aws_bucket;
+    descriptor: Ljava/lang/String;
+  public java.lang.String aws_endpoint;
+    descriptor: Ljava/lang/String;
+  public java.lang.Boolean aws_disable_ssl;
+    descriptor: Ljava/lang/Boolean;
+  public java.lang.Boolean aws_force_path_style;
+    descriptor: Ljava/lang/Boolean;
+  public usace.cc.plugin.api.cloud.aws.AWSConfig();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.cloud.aws.CcStoreS3 implements usace.cc.plugin.api.CcStore {
+  public usace.cc.plugin.api.cloud.aws.CcStoreS3();
+    descriptor: ()V
+
+  public java.lang.String rootPath();
+    descriptor: ()Ljava/lang/String;
+
+  public boolean handlesDataStoreType(usace.cc.plugin.api.StoreType);
+    descriptor: (Lusace/cc/plugin/api/StoreType;)Z
+
+  public void putObject(usace.cc.plugin.api.PutObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PutObjectInput;)V
+
+  public void pullObject(usace.cc.plugin.api.PullObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PullObjectInput;)V
+
+  public byte[] getObject(usace.cc.plugin.api.GetObjectInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/GetObjectInput;)[B
+
+  public usace.cc.plugin.api.Payload getPayload() throws software.amazon.awssdk.services.s3.model.S3Exception;
+    descriptor: ()Lusace/cc/plugin/api/Payload;
+}
+public class usace.cc.plugin.api.cloud.aws.FileStoreS3 implements usace.cc.plugin.api.FileStore,usace.cc.plugin.api.ConnectionDataStore {
+  public usace.cc.plugin.api.cloud.aws.FileStoreS3();
+    descriptor: ()V
+
+  public void copy(usace.cc.plugin.api.FileStore, java.lang.String, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/FileStore;Ljava/lang/String;Ljava/lang/String;)V
+
+  public usace.cc.plugin.api.GetObjectOutput get(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/GetObjectOutput;
+
+  public usace.cc.plugin.api.PutObjectOutput put(java.io.InputStream, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/io/InputStream;Ljava/lang/String;)Lusace/cc/plugin/api/PutObjectOutput;
+
+  public void delete(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)V
+
+  public java.lang.Object rawSession();
+    descriptor: ()Ljava/lang/Object;
+
+  public usace.cc.plugin.api.ConnectionDataStore connect(usace.cc.plugin.api.DataStore) throws usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError;
+    descriptor: (Lusace/cc/plugin/api/DataStore;)Lusace/cc/plugin/api/ConnectionDataStore;
+
+  public void walk(java.lang.String, usace.cc.plugin.api.IOManager$FileVisitor);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/IOManager$FileVisitor;)V
+}
+public class usace.cc.plugin.api.cloud.aws.FileStoreS3$S3FileObject implements usace.cc.plugin.api.IOManager$FileObject {
+  public usace.cc.plugin.api.cloud.aws.FileStoreS3$S3FileObject(usace.cc.plugin.api.cloud.aws.FileStoreS3, software.amazon.awssdk.services.s3.model.S3Object, boolean);
+    descriptor: (Lusace/cc/plugin/api/cloud/aws/FileStoreS3;Lsoftware/amazon/awssdk/services/s3/model/S3Object;Z)V
+
+  public java.lang.String name();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.GetObjectOutput get() throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: ()Lusace/cc/plugin/api/GetObjectOutput;
+}
+public class usace.cc.plugin.api.eventstore.ArrayResult {
+  public java.lang.Object[] buffers;
+    descriptor: [Ljava/lang/Object;
+  public long[][] offsetBuffers;
+    descriptor: [[J
+  public usace.cc.plugin.api.eventstore.ArrayResult();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$ArrayAttribute {
+  public java.lang.String name;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.eventstore.EventStore$AttrType dataType;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayAttribute(java.lang.String, usace.cc.plugin.api.eventstore.EventStore$AttrType);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/eventstore/EventStore$AttrType;)V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$ArrayDimension {
+  public java.lang.String name;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.eventstore.EventStore$DimensionType dimensionType;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+  public long[] domain;
+    descriptor: [J
+  public long tileExtent;
+    descriptor: J
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayDimension(java.lang.String, usace.cc.plugin.api.eventstore.EventStore$DimensionType, long[], long);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;[JJ)V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$CreateArrayInput {
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayAttribute[] attributes;
+    descriptor: [Lusace/cc/plugin/api/eventstore/EventStore$ArrayAttribute;
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayDimension[] dimensions;
+    descriptor: [Lusace/cc/plugin/api/eventstore/EventStore$ArrayDimension;
+  public java.lang.String arrayPath;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayType arrayType;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+  public usace.cc.plugin.api.eventstore.EventStore$LayoutOrder cellLayout;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public usace.cc.plugin.api.eventstore.EventStore$LayoutOrder tileLayout;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public usace.cc.plugin.api.eventstore.EventStore$CreateArrayInput();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$GetArrayInput {
+  public java.lang.String[] attrs;
+    descriptor: [Ljava/lang/String;
+  public java.lang.String arrayPath;
+    descriptor: Ljava/lang/String;
+  public long[] bufferRange;
+    descriptor: [J
+  public usace.cc.plugin.api.eventstore.EventStore$LayoutOrder searchOrder;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public usace.cc.plugin.api.eventstore.EventStore$GetArrayInput();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$PutArrayBuffer {
+  public java.lang.String attrName;
+    descriptor: Ljava/lang/String;
+  public java.lang.Object buffer;
+    descriptor: Ljava/lang/Object;
+  public long[] offsets;
+    descriptor: [J
+  public usace.cc.plugin.api.eventstore.EventStore$PutArrayBuffer(java.lang.String, java.lang.Object);
+    descriptor: (Ljava/lang/String;Ljava/lang/Object;)V
+
+  public usace.cc.plugin.api.eventstore.EventStore$PutArrayBuffer(java.lang.String, java.lang.Object, long[]);
+    descriptor: (Ljava/lang/String;Ljava/lang/Object;[J)V
+}
+public class usace.cc.plugin.api.eventstore.EventStore$PutArrayInput {
+  public usace.cc.plugin.api.eventstore.EventStore$PutArrayBuffer[] buffers;
+    descriptor: [Lusace/cc/plugin/api/eventstore/EventStore$PutArrayBuffer;
+  public long[] bufferRange;
+    descriptor: [J
+  public java.lang.String arrayPath;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.eventstore.EventStore$ArrayType arrayType;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+  public usace.cc.plugin.api.eventstore.EventStore$LayoutOrder putLayout;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public usace.cc.plugin.api.eventstore.EventStore$PutArrayInput();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.eventstore.EventStoreException extends java.lang.RuntimeException {
+  public usace.cc.plugin.api.eventstore.EventStoreException(java.lang.Exception);
+    descriptor: (Ljava/lang/Exception;)V
+
+  public usace.cc.plugin.api.eventstore.EventStoreException(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+}
+public class usace.cc.plugin.api.eventstore.Recordset<T> {
+  public usace.cc.plugin.api.eventstore.Recordset(usace.cc.plugin.api.DataStore, java.lang.String) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Lusace/cc/plugin/api/DataStore;Ljava/lang/String;)V
+
+  public void create(T[]) throws java.lang.Exception;
+    descriptor: ([Ljava/lang/Object;)V
+
+  public T[] read(java.lang.Class<?>, long...) throws java.lang.Exception;
+    descriptor: (Ljava/lang/Class;[J)[Ljava/lang/Object;
+}
+public class usace.cc.plugin.api.eventstore.tiledb.TileDbConfig implements java.lang.AutoCloseable {
+  public java.lang.String s3Id;
+    descriptor: Ljava/lang/String;
+  public java.lang.String s3Key;
+    descriptor: Ljava/lang/String;
+  public java.lang.String s3Region;
+    descriptor: Ljava/lang/String;
+  public java.lang.String s3Bucket;
+    descriptor: Ljava/lang/String;
+  public java.lang.String s3Endpoint;
+    descriptor: Ljava/lang/String;
+  public java.lang.String uri;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.eventstore.tiledb.TileDbConfig(java.lang.String, java.util.Optional<java.lang.String>);
+    descriptor: (Ljava/lang/String;Ljava/util/Optional;)V
+
+  public io.tiledb.java.api.Config getTileDbConfig() throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: ()Lio/tiledb/java/api/Config;
+
+  public void close();
+    descriptor: ()V
+}
+public class usace.cc.plugin.api.eventstore.tiledb.TileDbEventStore implements usace.cc.plugin.api.eventstore.MetadataStore,usace.cc.plugin.api.ConnectionDataStore,usace.cc.plugin.api.eventstore.MultiDimensionalArrayStore,java.lang.AutoCloseable {
+  public usace.cc.plugin.api.eventstore.tiledb.TileDbEventStore();
+    descriptor: ()V
+
+  public void close() throws java.lang.Exception;
+    descriptor: ()V
+
+  public java.lang.Object rawSession();
+    descriptor: ()Ljava/lang/Object;
+
+  public usace.cc.plugin.api.ConnectionDataStore connect(usace.cc.plugin.api.DataStore) throws usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError, usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Lusace/cc/plugin/api/DataStore;)Lusace/cc/plugin/api/ConnectionDataStore;
+
+  public void putMetadata(java.lang.String, java.lang.Object) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/Object;)V
+
+  public <T> T getMetadata(java.lang.String, java.lang.Class<?>) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+
+  public void putMetadata(java.lang.String, java.lang.String, java.lang.Object) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+
+  public <T> T getMetadata(java.lang.String, java.lang.String, java.lang.Class<?>) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+
+  public void createArray(usace.cc.plugin.api.eventstore.EventStore$CreateArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$CreateArrayInput;)V
+
+  public void putArray(usace.cc.plugin.api.eventstore.EventStore$PutArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$PutArrayInput;)V
+
+  public usace.cc.plugin.api.eventstore.ArrayResult getArray(usace.cc.plugin.api.eventstore.EventStore$GetArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$GetArrayInput;)Lusace/cc/plugin/api/eventstore/ArrayResult;
+
+  public usace.cc.plugin.api.eventstore.ArrayResult toArrayResult(usace.cc.plugin.api.eventstore.EventStore$GetArrayInput, io.tiledb.java.api.Query, java.util.Map<java.lang.String, java.lang.Boolean>) throws io.tiledb.java.api.TileDBError;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$GetArrayInput;Lio/tiledb/java/api/Query;Ljava/util/Map;)Lusace/cc/plugin/api/eventstore/ArrayResult;
+}
+public class usace.cc.plugin.api.local.CcStoreLocal implements usace.cc.plugin.api.CcStore {
+  public usace.cc.plugin.api.local.CcStoreLocal();
+    descriptor: ()V
+
+  public java.lang.String rootPath();
+    descriptor: ()Ljava/lang/String;
+
+  public boolean handlesDataStoreType(usace.cc.plugin.api.StoreType);
+    descriptor: (Lusace/cc/plugin/api/StoreType;)Z
+
+  public void putObject(usace.cc.plugin.api.PutObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PutObjectInput;)V
+
+  public void pullObject(usace.cc.plugin.api.PullObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PullObjectInput;)V
+
+  public byte[] getObject(usace.cc.plugin.api.GetObjectInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/GetObjectInput;)[B
+
+  public usace.cc.plugin.api.Payload getPayload() throws java.lang.Exception;
+    descriptor: ()Lusace/cc/plugin/api/Payload;
+}
+public class usace.cc.plugin.api.local.FileStoreLocal implements usace.cc.plugin.api.FileStore,usace.cc.plugin.api.ConnectionDataStore {
+  public usace.cc.plugin.api.local.FileStoreLocal();
+    descriptor: ()V
+
+  public usace.cc.plugin.api.ConnectionDataStore connect(usace.cc.plugin.api.DataStore) throws usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError;
+    descriptor: (Lusace/cc/plugin/api/DataStore;)Lusace/cc/plugin/api/ConnectionDataStore;
+
+  public java.lang.Object rawSession();
+    descriptor: ()Ljava/lang/Object;
+
+  public usace.cc.plugin.api.GetObjectOutput get(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/GetObjectOutput;
+
+  public usace.cc.plugin.api.PutObjectOutput put(java.io.InputStream, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/io/InputStream;Ljava/lang/String;)Lusace/cc/plugin/api/PutObjectOutput;
+
+  public void delete(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)V
+
+  public void copy(usace.cc.plugin.api.FileStore, java.lang.String, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/FileStore;Ljava/lang/String;Ljava/lang/String;)V
+
+  public void walk(java.lang.String, usace.cc.plugin.api.IOManager$FileVisitor);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/IOManager$FileVisitor;)V
+}
+public class usace.cc.plugin.api.local.FileStoreLocal$LocalFileObject implements usace.cc.plugin.api.IOManager$FileObject {
+  public usace.cc.plugin.api.local.FileStoreLocal$LocalFileObject(usace.cc.plugin.api.local.FileStoreLocal, java.lang.String);
+    descriptor: (Lusace/cc/plugin/api/local/FileStoreLocal;Ljava/lang/String;)V
+
+  public java.lang.String name();
+    descriptor: ()Ljava/lang/String;
+
+  public usace.cc.plugin.api.GetObjectOutput get() throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: ()Lusace/cc/plugin/api/GetObjectOutput;
+}
+public class usace.cc.plugin.api.utils.ResourceScope implements java.lang.AutoCloseable {
+  public usace.cc.plugin.api.utils.ResourceScope();
+    descriptor: ()V
+
+  public <T extends java.lang.AutoCloseable> T add(T);
+    descriptor: (Ljava/lang/AutoCloseable;)Ljava/lang/AutoCloseable;
+
+  public void close() throws java.lang.Exception;
+    descriptor: ()V
+}
+public final class usace.cc.plugin.api.DataSourceIOType extends java.lang.Enum<usace.cc.plugin.api.DataSourceIOType> {
+  public static final usace.cc.plugin.api.DataSourceIOType INPUT;
+    descriptor: Lusace/cc/plugin/api/DataSourceIOType;
+  public static final usace.cc.plugin.api.DataSourceIOType OUTPUT;
+    descriptor: Lusace/cc/plugin/api/DataSourceIOType;
+  public static final usace.cc.plugin.api.DataSourceIOType ANY;
+    descriptor: Lusace/cc/plugin/api/DataSourceIOType;
+  public static usace.cc.plugin.api.DataSourceIOType[] values();
+    descriptor: ()[Lusace/cc/plugin/api/DataSourceIOType;
+
+  public static usace.cc.plugin.api.DataSourceIOType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/DataSourceIOType;
+}
+public final class usace.cc.plugin.api.EnvironmentVariables {
+  public static java.lang.String CC_MANIFEST_ID;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_PAYLOAD_ID;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_LOGGING_LEVEL;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_EVENT_IDENTIFIER;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_EVENT_ID;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_ROOT;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_PLUGIN_DEFINITION;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_PROFILE;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_PAYLOAD_FORMATTED;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String CC_STORE_TYPE;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String FSB_ROOT_PATH;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String AWS_ACCESS_KEY_ID;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String AWS_SECRET_ACCESS_KEY;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String AWS_DEFAULT_REGION;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String AWS_S3_BUCKET;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String AWS_ENDPOINT;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String S3_ENDPOINT;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String S3_DISABLE_SSL;
+    descriptor: Ljava/lang/String;
+  public static java.lang.String S3_FORCE_PATH_STYLE;
+    descriptor: Ljava/lang/String;
+  public usace.cc.plugin.api.EnvironmentVariables();
+    descriptor: ()V
+}
+public final class usace.cc.plugin.api.ObjectState extends java.lang.Enum<usace.cc.plugin.api.ObjectState> {
+  public static final usace.cc.plugin.api.ObjectState MEMORY;
+    descriptor: Lusace/cc/plugin/api/ObjectState;
+  public static final usace.cc.plugin.api.ObjectState LOCAL_DISK;
+    descriptor: Lusace/cc/plugin/api/ObjectState;
+  public static usace.cc.plugin.api.ObjectState[] values();
+    descriptor: ()[Lusace/cc/plugin/api/ObjectState;
+
+  public static usace.cc.plugin.api.ObjectState valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/ObjectState;
+}
+public final class usace.cc.plugin.api.PluginManager {
+  public usace.cc.plugin.api.Logger log;
+    descriptor: Lusace/cc/plugin/api/Logger;
+  public static usace.cc.plugin.api.PluginManager getInstance() throws usace.cc.plugin.api.IOManager$InvalidDataStoreException;
+    descriptor: ()Lusace/cc/plugin/api/PluginManager;
+
+  public usace.cc.plugin.api.Payload getPayload();
+    descriptor: ()Lusace/cc/plugin/api/Payload;
+
+  public java.lang.String getEventIdentifier();
+    descriptor: ()Ljava/lang/String;
+
+  public void RunActions() throws usace.cc.plugin.api.action_runner.ActionRunner$ActionRunnerException;
+    descriptor: ()V
+}
+public final class usace.cc.plugin.api.StoreType extends java.lang.Enum<usace.cc.plugin.api.StoreType> {
+  public static final usace.cc.plugin.api.StoreType S3;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static final usace.cc.plugin.api.StoreType FS;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static final usace.cc.plugin.api.StoreType WS;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static final usace.cc.plugin.api.StoreType RDBMS;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static final usace.cc.plugin.api.StoreType EBS;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static final usace.cc.plugin.api.StoreType TILEDB;
+    descriptor: Lusace/cc/plugin/api/StoreType;
+  public static usace.cc.plugin.api.StoreType[] values();
+    descriptor: ()[Lusace/cc/plugin/api/StoreType;
+
+  public static usace.cc.plugin.api.StoreType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/StoreType;
+}
+public final class usace.cc.plugin.api.eventstore.EventStore$ArrayType extends java.lang.Enum<usace.cc.plugin.api.eventstore.EventStore$ArrayType> {
+  public static final usace.cc.plugin.api.eventstore.EventStore$ArrayType ARRAY_DENSE;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$ArrayType ARRAY_SPARSE;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+  public static usace.cc.plugin.api.eventstore.EventStore$ArrayType[] values();
+    descriptor: ()[Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+
+  public static usace.cc.plugin.api.eventstore.EventStore$ArrayType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+
+  public int getArrayType();
+    descriptor: ()I
+
+  public static usace.cc.plugin.api.eventstore.EventStore$ArrayType fromCode(int);
+    descriptor: (I)Lusace/cc/plugin/api/eventstore/EventStore$ArrayType;
+}
+public final class usace.cc.plugin.api.eventstore.EventStore$AttrType extends java.lang.Enum<usace.cc.plugin.api.eventstore.EventStore$AttrType> {
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_INT64;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_INT32;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_INT16;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_INT8;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_UINT8;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_FLOAT32;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_FLOAT64;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$AttrType ATTR_STRING;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+  public static usace.cc.plugin.api.eventstore.EventStore$AttrType[] values();
+    descriptor: ()[Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+
+  public static usace.cc.plugin.api.eventstore.EventStore$AttrType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+
+  public int getAttrType();
+    descriptor: ()I
+
+  public static usace.cc.plugin.api.eventstore.EventStore$AttrType fromCode(int);
+    descriptor: (I)Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+
+  public static usace.cc.plugin.api.eventstore.EventStore$AttrType fromJavaType(java.lang.Class<?>) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/Class;)Lusace/cc/plugin/api/eventstore/EventStore$AttrType;
+
+  public static java.lang.Class<?> toJavaType(usace.cc.plugin.api.eventstore.EventStore$AttrType) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$AttrType;)Ljava/lang/Class;
+
+  public static java.lang.Class<?> toJavaWrappedType(usace.cc.plugin.api.eventstore.EventStore$AttrType) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$AttrType;)Ljava/lang/Class;
+}
+public final class usace.cc.plugin.api.eventstore.EventStore$DimensionType extends java.lang.Enum<usace.cc.plugin.api.eventstore.EventStore$DimensionType> {
+  public static final usace.cc.plugin.api.eventstore.EventStore$DimensionType DIMENSION_INT;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+  public static final usace.cc.plugin.api.eventstore.EventStore$DimensionType DIMENSION_STRING;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+  public static usace.cc.plugin.api.eventstore.EventStore$DimensionType[] values();
+    descriptor: ()[Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+
+  public static usace.cc.plugin.api.eventstore.EventStore$DimensionType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+
+  public int getDimensionType();
+    descriptor: ()I
+
+  public static usace.cc.plugin.api.eventstore.EventStore$DimensionType fromCode(int);
+    descriptor: (I)Lusace/cc/plugin/api/eventstore/EventStore$DimensionType;
+}
+public final class usace.cc.plugin.api.eventstore.EventStore$LayoutOrder extends java.lang.Enum<usace.cc.plugin.api.eventstore.EventStore$LayoutOrder> {
+  public static final usace.cc.plugin.api.eventstore.EventStore$LayoutOrder ROWMAJOR;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public static final usace.cc.plugin.api.eventstore.EventStore$LayoutOrder COLMAJOR;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public static final usace.cc.plugin.api.eventstore.EventStore$LayoutOrder UNORDERED;
+    descriptor: Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+  public static usace.cc.plugin.api.eventstore.EventStore$LayoutOrder[] values();
+    descriptor: ()[Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+
+  public static usace.cc.plugin.api.eventstore.EventStore$LayoutOrder valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+
+  public int getOrder();
+    descriptor: ()I
+
+  public static usace.cc.plugin.api.eventstore.EventStore$LayoutOrder fromCode(int);
+    descriptor: (I)Lusace/cc/plugin/api/eventstore/EventStore$LayoutOrder;
+}
+public interface usace.cc.plugin.api.CcStore {
+  public static final java.lang.String PAYLOAD_FILE_NAME;
+    descriptor: Ljava/lang/String;
+  public abstract void putObject(usace.cc.plugin.api.PutObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PutObjectInput;)V
+
+  public abstract void pullObject(usace.cc.plugin.api.PullObjectInput) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/PullObjectInput;)V
+
+  public abstract byte[] getObject(usace.cc.plugin.api.GetObjectInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/GetObjectInput;)[B
+
+  public abstract usace.cc.plugin.api.Payload getPayload() throws java.lang.Exception;
+    descriptor: ()Lusace/cc/plugin/api/Payload;
+
+  public abstract java.lang.String rootPath();
+    descriptor: ()Ljava/lang/String;
+
+  public abstract boolean handlesDataStoreType(usace.cc.plugin.api.StoreType);
+    descriptor: (Lusace/cc/plugin/api/StoreType;)Z
+}
+public interface usace.cc.plugin.api.ConnectionDataStore {
+  public abstract usace.cc.plugin.api.ConnectionDataStore connect(usace.cc.plugin.api.DataStore) throws usace.cc.plugin.api.ConnectionDataStore$FailedToConnectError;
+    descriptor: (Lusace/cc/plugin/api/DataStore;)Lusace/cc/plugin/api/ConnectionDataStore;
+
+  public abstract java.lang.Object rawSession();
+    descriptor: ()Ljava/lang/Object;
+}
+public interface usace.cc.plugin.api.FileStore {
+  public abstract void copy(usace.cc.plugin.api.FileStore, java.lang.String, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Lusace/cc/plugin/api/FileStore;Ljava/lang/String;Ljava/lang/String;)V
+
+  public abstract usace.cc.plugin.api.GetObjectOutput get(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)Lusace/cc/plugin/api/GetObjectOutput;
+
+  public abstract usace.cc.plugin.api.PutObjectOutput put(java.io.InputStream, java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/io/InputStream;Ljava/lang/String;)Lusace/cc/plugin/api/PutObjectOutput;
+
+  public abstract void delete(java.lang.String) throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: (Ljava/lang/String;)V
+
+  public abstract void walk(java.lang.String, usace.cc.plugin.api.IOManager$FileVisitor);
+    descriptor: (Ljava/lang/String;Lusace/cc/plugin/api/IOManager$FileVisitor;)V
+}
+public interface usace.cc.plugin.api.IOManager$FileObject {
+  public abstract java.lang.String name();
+    descriptor: ()Ljava/lang/String;
+
+  public abstract usace.cc.plugin.api.GetObjectOutput get() throws usace.cc.plugin.api.DataStore$DataStoreException;
+    descriptor: ()Lusace/cc/plugin/api/GetObjectOutput;
+}
+public interface usace.cc.plugin.api.IOManager$FileVisitor {
+  public abstract void visit(usace.cc.plugin.api.IOManager$FileObject);
+    descriptor: (Lusace/cc/plugin/api/IOManager$FileObject;)V
+}
+public interface usace.cc.plugin.api.action_runner.ActionRunner {
+  public abstract void Run() throws usace.cc.plugin.api.action_runner.ActionRunner$ActionRunnerException;
+    descriptor: ()V
+
+  public abstract java.lang.String GetName();
+    descriptor: ()Ljava/lang/String;
+}
+public interface usace.cc.plugin.api.eventstore.EventStore {
+}
+public interface usace.cc.plugin.api.eventstore.MetadataStore {
+  public abstract <T> T getMetadata(java.lang.String, java.lang.Class<?>) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+
+  public abstract void putMetadata(java.lang.String, java.lang.Object) throws usace.cc.plugin.api.eventstore.EventStoreException;
+    descriptor: (Ljava/lang/String;Ljava/lang/Object;)V
+}
+public interface usace.cc.plugin.api.eventstore.MultiDimensionalArrayStore {
+  public abstract void createArray(usace.cc.plugin.api.eventstore.EventStore$CreateArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$CreateArrayInput;)V
+
+  public abstract void putArray(usace.cc.plugin.api.eventstore.EventStore$PutArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$PutArrayInput;)V
+
+  public abstract usace.cc.plugin.api.eventstore.ArrayResult getArray(usace.cc.plugin.api.eventstore.EventStore$GetArrayInput) throws java.lang.Exception;
+    descriptor: (Lusace/cc/plugin/api/eventstore/EventStore$GetArrayInput;)Lusace/cc/plugin/api/eventstore/ArrayResult;
+}
+public interface usace.cc.plugin.api.eventstore.Recordset$EventStoreAttr extends java.lang.annotation.Annotation {
+  public abstract java.lang.String value();
+    descriptor: ()Ljava/lang/String;
+}

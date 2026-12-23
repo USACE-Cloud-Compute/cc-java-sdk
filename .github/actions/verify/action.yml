@@ -23,7 +23,7 @@ runs:
       shell: bash
       env:
         BASE_SHA: ${{ inputs.base }}
-      run: python3 "$GITHUB_ACTION_PATH/report.py" "$BASE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      run: java "$GITHUB_ACTION_PATH/Report.java" "$BASE_SHA" >> "$GITHUB_STEP_SUMMARY"
 
     - uses: actions/upload-artifact@v4
       if: always()
