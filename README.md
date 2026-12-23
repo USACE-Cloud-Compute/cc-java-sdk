@@ -22,6 +22,28 @@ and does not convert values or check collection element types.
 Existing calls to `get(key)` still work, but cannot check the requested type at
 runtime.
 
+### Defaults and type errors
+
+For `attrs.get("iterations", Integer.class).orElse(5)`, the default applies
+only when the Optional is empty. A type error occurs during `get`, before
+`orElse` or `orElseThrow` runs. A supplied zero stays zero. The same rule
+preserves `false` and empty strings for Boolean and String lookups.
+
+The same JSON can produce different results in the Go SDK at `7fa12ab`.
+
+| JSON value for `iterations` | Java expression above | Go `GetIntOrDefault("iterations", 5)` |
+| --- | --- | --- |
+| Key absent | 5 | 5 |
+| `null` | 5 | 0 |
+| `"42"` | Type error | 42 |
+| `2.5` | Type error | 2 |
+| `"not-a-number"` | Type error | 5 |
+
+For `"debug": "maybe"`, Java's `get("debug", Boolean.class)` throws
+`IllegalArgumentException`. Go's `GetBoolean("debug")` returns false
+without an error. Use JSON booleans and integer literals within the Java
+`Integer` range for these two fields when sharing jobs across SDKs.
+
 ### Values on first read
 
 Before substitution, payload and action attributes are separate. In the
