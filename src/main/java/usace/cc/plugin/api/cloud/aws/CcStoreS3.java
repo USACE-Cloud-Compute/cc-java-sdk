@@ -1,28 +1,14 @@
 package usace.cc.plugin.api.cloud.aws;
 
-import java.io.ByteArrayInputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.URI;
 import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
-import software.amazon.awssdk.http.SdkHttpClient;
-//import software.amazon.awssdk.http.apache.ApacheHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.model.*;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest.Builder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -57,35 +43,17 @@ public class CcStoreS3 implements CcStore {
     S3Client awsS3;
     AWSConfig config;
 
+    CcStoreS3(S3Client client, String bucket, String root, String manifestId) {
+        this.awsS3 = client;
+        this.bucket = bucket;
+        this.root = root;
+        this.manifestId = manifestId;
+        this.storeType = StoreType.S3;
+    }
+
     public CcStoreS3() {
-        AWSConfig acfg = new AWSConfig();
-        acfg.aws_access_key_id = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_ACCESS_KEY_ID);
-        acfg.aws_secret_access_key_id = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_SECRET_ACCESS_KEY);
-        acfg.aws_region = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_DEFAULT_REGION);
-        acfg.aws_bucket = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_S3_BUCKET);
-        acfg.aws_endpoint = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_ENDPOINT);        
-        config = acfg;
-
-        Region clientRegion = Region.of(config.aws_region);
- 
-        S3ClientBuilder s3ClientBuilder = S3Client.builder()
-                .region(clientRegion)
-                .credentialsProvider(StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(config.aws_access_key_id, config.aws_secret_access_key_id)
-                ));
-
-        if (!(config.aws_endpoint == null || config.aws_endpoint.equals(""))) {
-            System.out.println(String.format("Using alt endpoint: %s", config.aws_endpoint));
-            config.aws_force_path_style = true;
-            config.aws_disable_ssl = true;
-            
-            s3ClientBuilder
-                .endpointOverride(URI.create(config.aws_endpoint))
-                .forcePathStyle(true);
-        }
-
-        awsS3 = s3ClientBuilder.build();
-        
+        config = S3Connection.settings(EnvironmentVariables.CC_PROFILE, System.getenv());
+        awsS3 = S3Connection.open(config);
         storeType = StoreType.S3;
         manifestId = System.getenv(EnvironmentVariables.CC_MANIFEST_ID);
         payloadId = System.getenv(EnvironmentVariables.CC_PAYLOAD_ID);
@@ -106,41 +74,25 @@ public class CcStoreS3 implements CcStore {
     @Override
     public void putObject(PutObjectInput input) throws DataStoreException {
         String path = root + "/" + manifestId + "/" + input.getFileName() + "." + input.getFileExtension();
-        byte[] data;
-        switch(input.getObjectState()){
-            case LOCAL_DISK:
-                //read from local
-                File file = new File(path);
-                data = new byte[(int) file.length()];
-                try(FileInputStream fis = new FileInputStream(file)) {
-                    fis.read(data);
-                }
-                catch(Exception e){
-                    //@TODOprint?
-                }
-                uploadToS3(config.aws_bucket, path, data);
-                break;
-            case MEMORY:
-                data = input.getData();
-                uploadToS3(config.aws_bucket, path, data);
-                break;
-            default:
-                throw new DataStoreException("Invalid object state");
+        try {
+            byte[] data = switch (input.getObjectState()) {
+                case LOCAL_DISK -> Files.readAllBytes(Path.of(path));
+                case MEMORY -> input.getData();
+            };
+            uploadToS3(bucket, path, data);
+        } catch (IOException e) {
+            throw new DataStoreException(e);
         }
     }
 
     @Override
     public void pullObject(PullObjectInput input) throws DataStoreException {
         String path = root + "/" + manifestId + "/" + input.getFileName() + "." + input.getFileExtension();
-        byte[] data;
-        String localPath = input.getDestRootPath() + "/" + input.getFileName() + "." + input.getFileExtension();
         try {
-            //get the object from s3
-            data = downloadBytesFromS3(awsS3, bucket, path);
-            //create localpath writer
-            InputStream stream = new ByteArrayInputStream(data);
-            //write it.
-            writeInputStreamToDisk(stream, localPath);
+            byte[] data = downloadBytesFromS3(awsS3, bucket, path);
+            Path destination = Path.of(input.getDestRootPath() + "/" + input.getFileName() + "." + input.getFileExtension());
+            Files.createDirectories(destination.getParent());
+            Files.write(destination, data);
         } catch (Exception e) {
             throw new DataStoreException(e);
         }
@@ -169,20 +121,6 @@ public class CcStoreS3 implements CcStore {
         } catch (Exception e) {
             throw S3Exception.builder().message("S3 payload read failed").cause(e).build();
         }
-    }
-
-    private void writeInputStreamToDisk(InputStream input, String outputDestination) throws IOException {
-        String directory = new File(outputDestination).getParent();
-        File f = new File(directory);
-        if(!f.exists()){
-            f.mkdirs();
-        }
-        byte[] bytes = input.readAllBytes();
-        try (OutputStream os = new FileOutputStream(new File(outputDestination))) {
-            os.write(bytes);
-        } catch (Exception e) {
-            e.printStackTrace();
-        };
     }
 
     private static byte[] downloadBytesFromS3(S3Client client, String bucket, String key) throws IOException {

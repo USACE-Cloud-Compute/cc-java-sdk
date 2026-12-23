@@ -45,7 +45,11 @@ public final class PluginManager {
                 cs = new CcStoreLocal();
                 break;
             case "S3":
-                cs = new CcStoreS3();
+                try {
+                    cs = new CcStoreS3();
+                } catch (RuntimeException e) {
+                    throw new InvalidDataStoreException(e);
+                }
                 break;
             default:
                 throw new InvalidDataStoreException(
