@@ -69,6 +69,33 @@ In `largeInteger`, Java reads `9007199254740993` as an exact `Long`.
 Go rounds it to `9007199254740992` in a `float64`. Plugins using this number
 as an event ID could look up different events for the same payload.
 
+### Substitution during initialization
+
+`PluginManager` resolves templates before action dispatch. The lookup scope
+depends on where the template appears.
+
+| Template location | Available values |
+| --- | --- |
+| Payload attributes | Environment variables only. `{ATTR::key}` stays literal. |
+| Payload input and output names, paths and data paths | Environment and initialized payload attributes |
+| Action attributes | Environment and initialized payload attributes |
+| Action input and output names, paths and data paths | Environment and both attribute maps. Action values win. |
+
+For example, suppose the payload sets `root` to `{ENV::CC_ROOT}` and
+`CC_ROOT=jobs`. An action with `root=local` and `source={ATTR::root}`
+gets `source=jobs`. Its output path `{ATTR::root}/{ATTR::source}` becomes
+`local/jobs`. Move any value referenced by a sibling action attribute
+to the payload if the job previously relied on action-local lookup.
+
+An empty environment value inserts an empty string. A missing environment
+variable or missing top-level attribute in an active lookup causes
+`IOManager.InvalidDataStoreException` with an
+`InvalidSubstitutionException` cause. Go at `7fa12ab` can silently insert
+an empty string for a missing environment variable.
+
+`{VAR::file}` stays literal for the caller. Java does not currently resolve
+it during file operations. Store parameters are outside this initialization step.
+
 ## Store and data source lookup
 
 `PluginManager` links each action to its payload. An action searches its own

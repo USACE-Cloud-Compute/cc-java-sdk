@@ -86,15 +86,15 @@ public class Substituter {
         var embeddedVars = match(template);
         for (var ev : embeddedVars){
 
-            //if this is an ATTR sub, and we are disallowing ATTR subss, then skip the loop item
-            if (ev.type=="ATTR" && !allowAttrSubstitution){
+            // VAR belongs to a later file operation. Leave it in the template.
+            if ("VAR".equals(ev.type) || ("ATTR".equals(ev.type) && !allowAttrSubstitution)) {
                 continue;
             }
 
             //process the substitution
             var evVal = getSubstitutionValue(ev, attributes);
             if(evVal==null){
-                throw new InvalidSubstitutionException(String.format("invalid substitution for %s in %s", ev.varname, template));
+                throw new InvalidSubstitutionException(String.format("Missing %s::%s for %s", ev.type, ev.varname, templateKey));
             }
              
             if (evVal instanceof String){

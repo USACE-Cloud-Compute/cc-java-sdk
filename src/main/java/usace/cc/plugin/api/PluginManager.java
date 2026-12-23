@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import usace.cc.plugin.api.IOManager.InvalidDataStoreException;
 import usace.cc.plugin.api.action_runner.ActionRunnerRegistry;
@@ -24,9 +23,6 @@ public final class PluginManager {
     public Logger log;
     private String eventIdentifier;
     private static PluginManager instance = null;
-    //private boolean hasUpdatedPaths = false;
-    private Pattern p;
-    private final String pathPattern = "(?<=\\{).+?(?=\\})";
     
     public static PluginManager getInstance() throws InvalidDataStoreException{
         if (instance==null){
@@ -37,8 +33,6 @@ public final class PluginManager {
     
     
     private PluginManager() throws InvalidDataStoreException{
-        p = Pattern.compile(pathPattern);
-        //String sender = System.getenv(EnvironmentVariables.CC_PLUGIN_DEFINITION);
         eventIdentifier=System.getenv(EnvironmentVariables.CC_EVENT_IDENTIFIER);
         this.log = new Logger("PluginManager");
 
@@ -80,26 +74,6 @@ public final class PluginManager {
         return this.eventIdentifier;
     }
 
-    // public void log(String msg, Object ...kvps){
-    //     this.log(msg, kvps);    
-    // }
-
-    // public void setLogLevel(ErrorLevel level){
-    //     logger.setErrorLevel(level);
-    // }
-
-    // public void logMessage(Message message){
-    //     logger.logMessage(message);
-    // }
-
-    // public void logError(Error error){
-    //     logger.logError(error);
-    // }
-    
-    // public void reportProgress(Status report){
-    //     logger.reportStatus(report);
-    // }
-
     public void RunActions() throws ActionRunnerException{
         for (Action action:this.getPayload().getActions()){
             Optional<Class<? extends ActionRunner>> runnerClassOpt = ActionRunnerRegistry.getInstance().getActionRunnerClass(action.getName());
@@ -139,7 +113,7 @@ public final class PluginManager {
     }
 
     private void substituteVariables(){
-        var newattrs = substituteAttributes(payload.getAttributes().getAttributes(), false);
+        var newattrs = substituteAttributes(payload.getAttributes().getAttributes(), null);
         this.payload.setAttributes(newattrs);
 
         var attrs = this.payload.getAttributes();
@@ -153,8 +127,8 @@ public final class PluginManager {
         }
 
         for (Action action :this.payload.getActions()){
-             var newActionAttr = substituteAttributes(action.getAttributes().getAttributes(),true);
-             action.setAttributes(newActionAttr);
+            var newActionAttr = substituteAttributes(action.getAttributes().getAttributes(), attrs.getAttributes());
+            action.setAttributes(newActionAttr);
 
             //create a merged map for action path substitution
             var mergedAttr = attrs.merge(action.getAttributes());
@@ -170,24 +144,24 @@ public final class PluginManager {
     }
 
 
-    private Map<String,Object> substituteAttributes(Map<String,Object> attrs, boolean allowAttrSub){
+    // A null lookup scope allows only ENV while the payload is being initialized.
+    private Map<String,Object> substituteAttributes(Map<String,Object> attrs, Map<String,Object> payloadAttrs){
         Map<String,Object> newparams = new HashMap<>();
         for (Map.Entry<String, Object> entry : attrs.entrySet()) {
-            //var key = entry.getKey();
             var val = entry.getValue();
             if (val instanceof String){
-                var results=Substituter.parameterSubstitution(entry.getKey(),(String)val, attrs,allowAttrSub);
+                var results=Substituter.parameterSubstitution(entry.getKey(),(String)val, payloadAttrs, payloadAttrs != null);
                 newparams.putAll(results);
             } else if (val instanceof Map){
                 var lvals = (Map<String,Object>)val;
-                var mapparams = substituteAttributes(lvals,allowAttrSub);
+                var mapparams = substituteAttributes(lvals, payloadAttrs);
                 newparams.put(entry.getKey(), mapparams);
             } else if (val instanceof List<?>){
                 var lvals = (List<?>)val;
                 var newlist = new ArrayList<Object>();
                 for(Object lval : lvals){
                     if (lval instanceof String){
-                       var results=Substituter.parameterSubstitution(entry.getKey(),(String)lval, attrs,allowAttrSub);
+                       var results=Substituter.parameterSubstitution(entry.getKey(),(String)lval, payloadAttrs, payloadAttrs != null);
                        for (Map.Entry<String,String> result: results.entrySet()){
                             newlist.add(result.getValue());
                        }
@@ -203,7 +177,6 @@ public final class PluginManager {
         return newparams;
     }
 
-    //a.k.a. pathssubstitute
     private void substitutePaths(DataSource ds, PayloadAttributes attrs){
         var param = Substituter.parameterSubstitution("name",ds.getName(),attrs.getAttributes(),true); 
         ds.setName(param.get("name"));
@@ -232,57 +205,4 @@ public final class PluginManager {
             ds.setDataPaths(datapaths);
         }
     }
-
-    // private void substitutePaths(DataSource ds, PayloadAttributes attrs){
-    //     var param = parameterSubstitute(ds.getName(),attrs,true); 
-    //     ds.setName(param);
-        
-    //     var paths = ds.getPaths();
-    //     if (paths!=null){
-    //         for (String key : paths.keySet()){
-    //             paths.put(key, parameterSubstitute(paths.get(key), attrs,true));
-    //         }
-    //         ds.setPaths(paths);
-    //     }
-       
-
-    //     var datapathsOpt = ds.getDataPaths();
-    //     if (datapathsOpt.isPresent()){
-    //         var datapaths = datapathsOpt.get();
-    //         for (String key : datapaths.keySet()){
-    //             datapaths.put(key, parameterSubstitute(datapaths.get(key), attrs,true));
-    //         }
-    //         ds.setDataPaths(datapaths);
-    //     }
-    // }
-
-    // private String parameterSubstitute(String param, PayloadAttributes attrs, boolean allowAttrSub) {
-    //     Matcher m = p.matcher(param);
-    //     while(m.find()){
-    //         String result = m.group();
-    //         String[] parts = result.split("::", 0);
-    //         String prefix = parts[0];
-    //         String subname = parts[1];
-    //         switch(prefix){
-    //             case "ENV":
-    //                 String val = System.getenv(subname);
-    //                 param = param.replaceFirst("\\{"+result+"\\}", val);//?
-    //                 m = p.matcher(param);
-    //             break;
-    //             case "ATTR":
-    //                 if (allowAttrSub){
-    //                     Optional<String> optVal = attrs.get(subname);
-    //                     if (optVal.isPresent()){
-    //                         param = param.replaceFirst("\\{"+result+"\\}", optVal.get());//?
-    //                         m = p.matcher(param);
-    //                     } else{
-    //                         //@TODO logging is applied inconsistently
-    //                         logger.logMessage(new Message(String.format("Attribute %s not found", subname)));
-    //                     }
-    //                 }
-    //             break;
-    //         }
-    //     }
-    //     return param;
-    // }
 }
