@@ -79,8 +79,8 @@ class S3FailureTest {
 
     @Test
     void missingFilePreventsUploadAndRetryReadsAllBytes(@TempDir Path root) throws Exception {
-        var store = new CcStoreS3(client, "bucket", root.toString(), "job");
-        var input = new PutObjectInput("file", StoreType.S3, "", "", "bin", ObjectState.LOCAL_DISK, null);
+        var store = new CcStoreS3(client, "bucket", "remote", "job");
+        var input = new PutObjectInput("file", StoreType.S3, root.resolve("job/file.bin").toString(), "", "bin", ObjectState.LOCAL_DISK, null);
         Path source = Files.createDirectory(root.resolve("job")).resolve("file.bin");
 
         var failure = assertThrows(DataStoreException.class, () -> store.putObject(input));

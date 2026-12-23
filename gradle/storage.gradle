@@ -1,0 +1,124 @@
+import java.time.Duration
+import org.gradle.jvm.toolchain.JavaLauncher
+
+// Each invocation needs a fresh store, even when no source files changed.
+abstract class StorageCheck extends DefaultTask {
+    @Input abstract Property<String> getBackend()
+    @Input abstract Property<Boolean> getLinuxContainer()
+    @InputDirectory abstract DirectoryProperty getProbeFiles()
+    @Nested abstract Property<JavaLauncher> getLauncher()
+    @Inject abstract ExecOperations getProcesses()
+    @Inject abstract FileSystemOperations getFiles()
+
+    private String docker(String... arguments) {
+        def output = new ByteArrayOutputStream()
+        processes.exec {
+            executable 'docker'
+            args arguments
+            standardOutput = output
+        }
+        return output.toString('UTF-8').trim()
+    }
+
+    private String readyEndpoint(String container) {
+        String endpoint = 'http://' + docker('port', container, '9090/tcp')
+        for (int attempt = 0; attempt < 60; attempt++) {
+            def connection = new URL(endpoint + '/sdk-probe').openConnection(Proxy.NO_PROXY)
+            connection.connectTimeout = 2000
+            connection.readTimeout = 2000
+            try {
+                if (connection.responseCode == 200) return endpoint
+            } catch (IOException ignored) {
+                // Docker publishes the port before the service is ready.
+            } finally {
+                connection.disconnect()
+            }
+            Thread.sleep(1000)
+        }
+        throw new GradleException('S3Mock did not become ready')
+    }
+
+    @TaskAction
+    void checkStorage() {
+        boolean linux = linuxContainer.get()
+        String id = 'cc-storage-' + UUID.randomUUID()
+        File work = java.nio.file.Files.createTempDirectory(temporaryDir.toPath(), 'store-').toFile()
+        boolean networkCreated = false
+        String mock = null
+        try {
+            String endpoint = ''
+            if (backend.get() == 'S3') {
+                docker('network', 'create', id)
+                networkCreated = true
+                mock = docker('run', '-d', '--rm', '--network', id, '--network-alias', 'mock',
+                        '-p', '127.0.0.1::9090', '-e', 'initialBuckets=sdk-probe', 'adobe/s3mock:3.12.0')
+                endpoint = readyEndpoint(mock)
+                if (linux) endpoint = 'http://mock:9090'
+            }
+            runProbe(work, endpoint, networkCreated ? id : 'none')
+        } finally {
+            try {
+                if (mock) docker('rm', '-f', mock)
+            } finally {
+                files.delete { delete work }
+                if (networkCreated) docker('network', 'rm', id)
+            }
+        }
+    }
+
+    private void runProbe(File work, String endpoint, String network) {
+        boolean linux = linuxContainer.get()
+        String classes = probeFiles.get().asFile.absolutePath
+        String cp = linux ? '/classes:/classes/*' : classes + File.pathSeparator + classes + '/*'
+        def settings = [CC_ROOT: 'cc/', CC_PAYLOAD_ID: 'input job', CC_MANIFEST_ID: 'output',
+                        CC_AWS_DEFAULT_REGION: 'us-east-1', CC_AWS_S3_BUCKET: 'sdk-probe',
+                        CC_AWS_ACCESS_KEY_ID: 'fixture', CC_AWS_SECRET_ACCESS_KEY: 'fixture',
+                        CC_AWS_ENDPOINT: endpoint, CC_STORE_TYPE: backend.get(),
+                        FSB_ROOT_PATH: linux ? '/work' : work.absolutePath]
+        def probe = ['-Xmx96m', '-Dlogback.configurationFile=storage/logback.xml',
+                     '-cp', cp, 'usace.cc.plugin.api.cloud.aws.StorageProbe', backend.get()]
+        if (linux) {
+            def env = settings.collectMany { key, value -> ['-e', key + '=' + value] }
+            processes.exec {
+                commandLine(['docker', 'run', '--rm', '--network', network,
+                             '-v', classes + ':/classes:ro', '-v', work.absolutePath + ':/work'] +
+                        env + ['eclipse-temurin:17-jdk-jammy', 'java'] + probe)
+            }
+        } else {
+            def javaPath = launcher.get().executablePath.asFile
+            processes.exec {
+                executable javaPath
+                environment settings
+                args probe
+            }
+        }
+    }
+}
+
+def classpathDir = layout.buildDirectory.dir('storage')
+def probeClasspath = tasks.register('storageClasspath', Sync) {
+    from sourceSets.test.runtimeClasspath
+    into classpathDir
+}
+
+def java17 = javaToolchains.launcherFor(java.toolchain)
+def comparison = tasks.register('storageTest') {
+    group = 'verification'
+    description = 'Compare FS and S3 on the host and in Linux containers.'
+}
+
+['Host', 'Linux'].each { platform ->
+    ['Fs', 'S3'].each { kind ->
+        def checkCase = tasks.register("storage${platform}${kind}", StorageCheck) {
+            group = 'verification'
+            description = "Run the ${kind} storage probe on ${platform}."
+            backend.set(kind.toUpperCase(Locale.ROOT))
+            linuxContainer.set(platform == 'Linux')
+            launcher.set(java17)
+            dependsOn probeClasspath
+            probeFiles.set(classpathDir)
+            timeout.set(Duration.ofMinutes(5))
+        }
+        comparison.configure { dependsOn checkCase }
+    }
+}

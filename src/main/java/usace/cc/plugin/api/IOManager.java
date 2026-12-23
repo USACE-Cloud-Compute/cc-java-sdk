@@ -5,18 +5,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -28,7 +25,8 @@ import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 
 import usace.cc.plugin.api.DataStore.DataStoreException;
-import usace.cc.plugin.api.cloud.aws.FileStoreS3;
+import usace.cc.plugin.api.internal.Storage;
+import usace.cc.plugin.api.local.FileStoreLocal;
 
 @JsonFormat(with = JsonFormat.Feature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
 public class IOManager {
@@ -255,43 +253,27 @@ public class IOManager {
         String relativePath = source.getPath(pathkey, templateVars);
         String basePath = (String) store.getParameters().get("root")
                 .orElseThrow(() -> new IOException("Root path not configured for store: " + store.getName()));
-        String startPath = String.format("%s/%s", basePath, relativePath);
-
-        fs.walk(relativePath, fo -> {
-            String localname = replacePaths(fo.name(), startPath, localDir, true);
-            try (InputStream src = fo.get().getContent()) {
-                Files.createDirectories(Paths.get(localname).getParent());
-                try (OutputStream dest = new FileOutputStream(localname)) {
-                    copyStreams(src, dest);
+        String prefix = fs instanceof FileStoreLocal && Path.of(basePath).isAbsolute()
+                ? Storage.key(relativePath) : Storage.key(basePath, relativePath);
+        String directory = prefix.isEmpty() ? "" : prefix + "/";
+        try {
+            fs.walk(relativePath, fo -> {
+                String key = Storage.key(fo.name());
+                if (!key.startsWith(directory) && !key.equals(prefix)) {
+                    throw new IllegalArgumentException("File outside requested directory");
                 }
-            } catch (IOException | DataStoreException e) {
-                throw new RuntimeException(e);
-            }
-        });
-    }
-
-    private String replacePaths(String val, String replacePattern, String replacement, boolean keepLeadingSlash){
-        replacePattern=removeLeadingSlash(replacePattern);
-        replacement=removeLeadingSlash(replacement);
-        var path = val.replace(replacePattern,replacement);
-        if (keepLeadingSlash){
-            path="/"+path;
-        }
-        return path;
-    }
-
-    private String removeLeadingSlash(String path){
-        if (path != null && path.startsWith("/")) {
-            path=path.substring(1);
-        }
-        return path;
-    }
-
-    private void copyStreams(InputStream src, OutputStream dest) throws IOException{
-        byte[] buffer = new byte[8192]; //use an 8k buffer
-        int length;
-         while ((length = src.read(buffer)) > 0) {
-            dest.write(buffer, 0, length);
+                String name = key.equals(prefix) ? key.substring(key.lastIndexOf('/') + 1)
+                        : key.substring(directory.length());
+                try (InputStream src = fo.get().getContent()) {
+                    Storage.write(src, Storage.resolve(Path.of(localDir), name));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                } catch (DataStoreException e) {
+                    throw new UncheckedIOException(new IOException(e));
+                }
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
     }
 
@@ -327,25 +309,7 @@ public class IOManager {
         DataSource inds = indsOpt.get();
         
         try (InputStream is = getInputStream(inds, pathkey, templateVars)) {
-            byte[] bytes = is.readAllBytes();
-            File outfile = new File(localPath);
-           
-            //
-            File parentDir = outfile.getParentFile();
-            if (parentDir != null && !parentDir.exists()) {
-                if(parentDir.mkdirs()){
-                    if (!outfile.createNewFile()){
-                        throw new DataStoreException(String.format("unable to create file: %s",localPath));
-                    }
-                } else {
-                    throw new DataStoreException(String.format("unable to create full path for %s",localPath));
-                }
-            }
-           //
-            
-            try(OutputStream writer = new FileOutputStream(outfile)){
-                writer.write(bytes);
-            } 
+            Storage.write(is, Path.of(localPath));
         }
     }
 
@@ -544,11 +508,11 @@ public class IOManager {
         FileStore store = requireOutputStore(ds);
         String dsPath = ds.getPath(pathKey, templateVars);
         try (Stream<Path> paths = Files.walk(Path.of(localPathString))) {
-            var files = paths.filter(Files::isRegularFile).iterator();
+            var files = paths.filter(Files::isRegularFile).sorted().iterator();
             while (files.hasNext()) {
                 Path file = files.next();
-                String relativePath = file.toString().replace(localPathString, "");
-                String remotePath = Paths.get(dsPath, relativePath).toString();
+                String relativePath = Path.of(localPathString).relativize(file).toString();
+                String remotePath = Storage.key(dsPath, relativePath);
                 try (InputStream reader = Files.newInputStream(file)) {
                     store.put(reader, remotePath);
                 }

@@ -1,10 +1,13 @@
 package usace.cc.plugin.api.cloud.aws;
 
+import usace.cc.plugin.api.internal.Storage;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -73,26 +76,39 @@ public class CcStoreS3 implements CcStore {
 
     @Override
     public void putObject(PutObjectInput input) throws DataStoreException {
-        String path = root + "/" + manifestId + "/" + input.getFileName() + "." + input.getFileExtension();
+        String path = Storage.key(root, manifestId, input.getFileName() + "." + input.getFileExtension());
         try {
-            byte[] data = switch (input.getObjectState()) {
-                case LOCAL_DISK -> Files.readAllBytes(Path.of(path));
-                case MEMORY -> input.getData();
+            RequestBody body = switch (input.getObjectState()) {
+                case LOCAL_DISK -> {
+                    String source = input.getSourcePath();
+                    Path file = source == null || source.isEmpty()
+                            ? Path.of(root, manifestId, input.getFileName() + "." + input.getFileExtension())
+                            : Path.of(source);
+                    // Preserve local read failures before starting a request.
+                    try (var ignored = Files.newInputStream(file)) {
+                        yield RequestBody.fromFile(file);
+                    }
+                }
+                case MEMORY -> RequestBody.fromBytes(input.getData());
             };
-            uploadToS3(bucket, path, data);
-        } catch (IOException e) {
+            awsS3.putObject(PutObjectRequest.builder().bucket(bucket).key(path).build(), body);
+        } catch (IOException | SdkException e) {
             throw new DataStoreException(e);
         }
     }
 
     @Override
     public void pullObject(PullObjectInput input) throws DataStoreException {
-        String path = root + "/" + manifestId + "/" + input.getFileName() + "." + input.getFileExtension();
+        String path = Storage.key(root, manifestId, input.getFileName() + "." + input.getFileExtension());
         try {
-            byte[] data = downloadBytesFromS3(awsS3, bucket, path);
-            Path destination = Path.of(input.getDestRootPath() + "/" + input.getFileName() + "." + input.getFileExtension());
-            Files.createDirectories(destination.getParent());
-            Files.write(destination, data);
+            Path destination = Storage.resolve(Path.of(input.getDestRootPath()),
+                    input.getFileName() + "." + input.getFileExtension());
+            if (Files.isDirectory(destination)) throw new IOException("Destination is a directory");
+            var request = GetObjectRequest.builder().bucket(bucket).key(path).build();
+            awsS3.getObject(request, (response, stream) -> {
+                Storage.write(stream, destination);
+                return response;
+            });
         } catch (Exception e) {
             throw new DataStoreException(e);
         }
@@ -100,17 +116,13 @@ public class CcStoreS3 implements CcStore {
 
     @Override
     public byte[] getObject(GetObjectInput input) throws Exception {
-        String path = root + "/" + payloadId + "/" + input.getFileName() + "." + input.getFileExtension();
-        byte[] data;
-
-            data = downloadBytesFromS3(awsS3, bucket, path);
-       
-        return data;
+        String path = Storage.key(root, payloadId, input.getFileName() + "." + input.getFileExtension());
+        return downloadBytesFromS3(awsS3, bucket, path);
     }
 
     @Override
     public Payload getPayload() throws S3Exception {
-        String filepath = root + "/" + payloadId + "/" + CcStore.PAYLOAD_FILE_NAME;
+        String filepath = Storage.key(root, payloadId, CcStore.PAYLOAD_FILE_NAME);
         return readPayload(awsS3, bucket, filepath);
     }
 
@@ -124,32 +136,12 @@ public class CcStoreS3 implements CcStore {
     }
 
     private static byte[] downloadBytesFromS3(S3Client client, String bucket, String key) throws IOException {
-        boolean spaces = key.contains(" ");
-
-        if(spaces){
-            key = "\""+ key + "\""; 
-        }
-
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
                 .build();
 
         ResponseBytes<GetObjectResponse> responseBytes = client.getObject(getObjectRequest, ResponseTransformer.toBytes());
-        var response = responseBytes.response();
-
-        System.out.println("Content-Type: " + response.contentType());
         return responseBytes.asByteArray();
-    }
-
-    private void uploadToS3(String bucketName, String objectKey, byte[] fileBytes) {
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(objectKey)
-                .build();
-
-        RequestBody requestBody = RequestBody.fromBytes(fileBytes);
-        PutObjectResponse response = awsS3.putObject(putObjectRequest, requestBody);
-        System.out.println(response.eTag()); //@use logger here?
     }
 }

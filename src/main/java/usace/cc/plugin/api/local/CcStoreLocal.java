@@ -1,11 +1,13 @@
 package usace.cc.plugin.api.local;
 
+import usace.cc.plugin.api.internal.Storage;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.io.ByteArrayInputStream;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -75,26 +77,11 @@ public class CcStoreLocal implements CcStore {
         Path destPath = buildPath(rootPath, ccRoot, manifestId,
             input.getFileName() + "." + input.getFileExtension());
 
-        try {
-            // Create parent directories if they don't exist
-            Files.createDirectories(destPath.getParent());
-
-            byte[] data;
-            switch (input.getObjectState()) {
-                case LOCAL_DISK:
-                    Path sourcePath = Paths.get(input.getSourcePath());
-                    if (!Files.exists(sourcePath)) {
-                        throw new DataStoreException("Source file not found: " + sourcePath);
-                    }
-                    Files.copy(sourcePath, destPath, StandardCopyOption.REPLACE_EXISTING);
-                    break;
-                case MEMORY:
-                    data = input.getData();
-                    Files.write(destPath, data);
-                    break;
-                default:
-                    throw new DataStoreException("Invalid object state");
-            }
+        try (var source = switch (input.getObjectState()) {
+            case LOCAL_DISK -> Files.newInputStream(Path.of(input.getSourcePath()));
+            case MEMORY -> new ByteArrayInputStream(input.getData());
+        }) {
+            Storage.write(source, destPath);
         } catch (IOException e) {
             throw new DataStoreException(e);
         }
@@ -108,12 +95,8 @@ public class CcStoreLocal implements CcStore {
         Path destPath = buildPath(input.getDestRootPath(),
             input.getFileName() + "." + input.getFileExtension());
 
-        try {
-            // Create parent directories if they don't exist
-            Files.createDirectories(destPath.getParent());
-
-            // Copy file from source to destination
-            Files.copy(sourcePath, destPath, StandardCopyOption.REPLACE_EXISTING);
+        try (var source = Files.newInputStream(sourcePath)) {
+            Storage.write(source, destPath);
         } catch (IOException e) {
             throw new DataStoreException(e);
         }
@@ -135,18 +118,8 @@ public class CcStoreLocal implements CcStore {
         return readJsonModelPayloadFromBytes(data);
     }
 
-    private Path buildPath(String... parts) {
-        Path path = null;
-        for (String part : parts) {
-            if (part != null && !part.isEmpty()) {
-                if (path == null) {
-                    path = Paths.get(part);
-                } else {
-                    path = path.resolve(part);
-                }
-            }
-        }
-        return path;
+    private Path buildPath(String root, String... parts) {
+        return Storage.resolve(Paths.get(root), parts);
     }
 
     private Payload readJsonModelPayloadFromBytes(byte[] bytes) throws Exception {
