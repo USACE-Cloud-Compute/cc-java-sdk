@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Honor explicit S3 disk sources and keys containing spaces. Join portable FS
+  and S3 paths consistently. Existing S3 keys with redundant separators or
+  literal backslashes may need migration.
+- List nested files in key order in the configured store, excluding siblings.
+  Stream disk transfers and stage local writes. S3 stream uploads now need
+  writable temporary space. Run the optional FS and S3 comparison with
+  `./gradlew storageTest` using Java 17 and Docker.
+
 - Validate S3 connection settings before use and report failures through the
   manager and file store exceptions. S3 file stores now require a nonblank
   profile and a string `params.root`. Endpoint overrides exclude credentials,

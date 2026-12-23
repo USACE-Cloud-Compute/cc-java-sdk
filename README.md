@@ -177,6 +177,36 @@ action input lookup for `result` finds the payload input. An `ANY` lookup
 finds the action output. If you deserialize a payload outside `PluginManager`,
 call `action.setParent(payload)` to enable fallback.
 
+## Filesystem and S3 storage
+
+Use `CC_STORE_TYPE=FS` with a writable `FSB_ROOT_PATH` for mounted files.
+S3 is the default. CC reads `payload` and input objects under
+`CC_ROOT/CC_PAYLOAD_ID`. CC writes and pulls output objects under
+`CC_ROOT/CC_MANIFEST_ID`. For disk uploads pass the full local source filename.
+S3 retains its legacy lookup under the manifest path for an empty source.
+
+Plugin file stores use `params.root`. Use a relative root (or an empty string)
+for portable jobs. An absolute filesystem root selects a separate trusted directory.
+Object paths use forward slashes. The SDK converts backslashes, collapses redundant
+separators, skips single dots and rejects parent segments and drive-qualified keys.
+Check existing S3 jobs for literal backslashes, leading or repeated slashes before
+upgrading. The SDK does not migrate old objects. Directory walks return sorted
+keys including the relative store prefix, skip sibling prefixes and visit nested files.
+Use a distinct name for each file and directory. An empty listing yields no files.
+
+Disk transfers and file-store streams use streaming from the first byte.
+S3 file-store uploads spool the input to temporary disk for a known length and retries.
+Allow writable JVM temporary space for one object per concurrent upload. Local writes
+use a sibling staging file. A failed read preserves the previous file. Directory
+transfers can leave earlier files in place if a later file fails. Byte-array methods
+and JSON payload parsing still require memory proportional to the input.
+
+Java registers FS and S3 file stores and a separate TileDB EventStore.
+The comparison covers only FS and S3. The proposed data-store schema at
+[cc50e8b](https://github.com/USACE-Cloud-Compute/cc-standards/blob/cc50e8b/sdk-json-contracts/schema/data-store.schema.json)
+omits TILEDB and permits an absent profile. Java requires a profile and string
+root for S3 and reads the region from `<profile>_AWS_DEFAULT_REGION`.
+
 ## S3 connections and failures
 
 The payload store uses the prefix `CC`. Each S3 file store uses its own nonblank
@@ -308,6 +338,30 @@ S3 tests use client stubs and offline client construction. Live S3 and TileDB ar
 
 Open `build/reports/tests/test/index.html` for JUnit results and
 `build/reports/jacoco/test/html/index.html` for coverage, including the child JVMs.
+
+### Optional storage comparison
+
+With Java 17 and Docker running Linux containers, run from the repository root.
+
+```sh
+./gradlew storageTest
+```
+
+On Windows use `.\gradlew.bat storageTest`. To run one case, select
+`storageHostFs`, `storageHostS3`, `storageLinuxFs` or `storageLinuxS3`.
+Only `storageHostFs` can run without Docker. The normal `test` and `build`
+tasks skip this comparison. Docker needs `adobe/s3mock:3.12.0` and
+`eclipse-temurin:17-jdk-jammy`. Allow several GiB of free disk space.
+The package-private [StorageProbe](src/test/java/usace/cc/plugin/api/cloud/aws/StorageProbe.java)
+runs separately from the default JUnit suite. It runs FS and S3 on the host and in Linux with a temporary bind mount.
+Each S3 run uses a fresh S3Mock bucket, fixture credentials and a loopback port.
+No AWS account is required. The probe covers CC payload and object operations,
+plugin file copies, nested sidecar files, key boundaries, missing inputs and
+interrupted streams. Timeout tests use the offline client stub.
+
+Each run transfers 128 MiB with a 96 MiB Java heap cap and reports the sum of
+heap pool peaks. Pool peaks may occur at different times. This metric excludes
+native memory and the S3Mock process.
 
 ### Go payload parsing baseline
 

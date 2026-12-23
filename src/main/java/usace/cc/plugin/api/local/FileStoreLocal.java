@@ -1,12 +1,14 @@
 package usace.cc.plugin.api.local;
 
-import java.io.FileInputStream;
+import usace.cc.plugin.api.internal.Storage;
+
+import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.LinkOption;
 import java.util.Optional;
 
 import usace.cc.plugin.api.ConnectionDataStore;
@@ -38,6 +40,7 @@ import usace.cc.plugin.api.StoreType;
 public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
     private String basePath;
+    private String prefix;
     private StoreType storeType;
     private static final String ROOT_PARAM = "root";
     public static class LocalFileObject implements IOManager.FileObject{
@@ -52,7 +55,7 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
         @Override
         public String name() {
-            return this.path;
+            return Storage.key(fs.prefix, path);
         }
 
         @Override
@@ -83,16 +86,13 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
             throw new FailedToConnectError(e);
         }
 
-        // Build the full base path
-        Path basePath = Paths.get(rootPath);
-        if (subPath != null && !subPath.isEmpty()) {
-            if (subPath.startsWith("/")) {
-                // Absolute path
-                basePath = Paths.get(subPath);
-            } else {
-                // Relative to rootPath
-                basePath = basePath.resolve(subPath);
-            }
+        Path basePath;
+        try {
+            boolean absolute = subPath != null && Path.of(subPath).isAbsolute();
+            prefix = absolute ? "" : Storage.key(subPath);
+            basePath = absolute ? Path.of(subPath) : Storage.resolve(Path.of(rootPath), prefix);
+        } catch (IllegalArgumentException e) {
+            throw new FailedToConnectError(e);
         }
         this.basePath = basePath.toString();
 
@@ -113,19 +113,14 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
     @Override
     public GetObjectOutput get(String path) throws DataStoreException {
-        Path fullPath = Paths.get(basePath).resolve(path);
+        Path fullPath = Storage.resolve(Paths.get(basePath), Storage.object(path));
         try {
-            if (!Files.exists(fullPath)) {
-                throw new DataStoreException("File not found: " + fullPath);
-            }
-
-            InputStream is = new FileInputStream(fullPath.toFile());
             String contentType = Files.probeContentType(fullPath);
             if (contentType == null) {
                 contentType = "application/octet-stream";
             }
 
-            return new GetObjectOutput(is, contentType);
+            return new GetObjectOutput(Files.newInputStream(fullPath), contentType);
         } catch (IOException e) {
             throw new DataStoreException(e);
         }
@@ -133,13 +128,10 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
     @Override
     public PutObjectOutput put(InputStream data, String path) throws DataStoreException {
-        Path fullPath = Paths.get(basePath).resolve(path);
+        Path fullPath = Storage.resolve(Paths.get(basePath), Storage.object(path));
         try {
             // Create parent directories if needed
-            Files.createDirectories(fullPath.getParent());
-
-            Files.copy(data, fullPath, StandardCopyOption.REPLACE_EXISTING);
-
+            Storage.write(data, fullPath);
             return new PutObjectOutput("", "");
         } catch (IOException e) {
             throw new DataStoreException(e);
@@ -148,7 +140,7 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
     @Override
     public void delete(String path) throws DataStoreException {
-        Path fullPath = Paths.get(basePath).resolve(path);
+        Path fullPath = Storage.resolve(Paths.get(basePath), Storage.object(path));
         try {
             Files.deleteIfExists(fullPath);
         } catch (IOException e) {
@@ -158,8 +150,8 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
 
     @Override
     public void copy(FileStore destStore, String srcPath, String destPath) throws DataStoreException {
-        Path fullSrcPath = Paths.get(basePath).resolve(srcPath);
-        try (InputStream is = new FileInputStream(fullSrcPath.toFile())) {
+        Path fullSrcPath = Storage.resolve(Paths.get(basePath), Storage.object(srcPath));
+        try (InputStream is = Files.newInputStream(fullSrcPath)) {
             destStore.put(is, destPath);
         } catch (IOException e) {
             throw new DataStoreException(e);
@@ -167,8 +159,16 @@ public class FileStoreLocal implements FileStore, ConnectionDataStore {
     }
     @Override
     public void walk(String path, FileVisitor visitor) {
-        Path fullPath = Paths.get(basePath).resolve(path);
-        LocalFileObject lfo = new LocalFileObject(this,fullPath.toString());
-        visitor.visit(lfo);
+        Path fullPath = Storage.resolve(Paths.get(basePath), path);
+        Path base = Paths.get(basePath);
+        if (Files.notExists(fullPath)) return;
+        try (var paths = Files.walk(fullPath)) {
+            paths.filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+                    .map(file -> Storage.key(base.relativize(file).toString()))
+                    .sorted()
+                    .forEach(key -> visitor.visit(new LocalFileObject(this, key)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

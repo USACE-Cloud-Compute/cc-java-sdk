@@ -1,17 +1,18 @@
 package usace.cc.plugin.api.cloud.aws;
 
-import java.io.ByteArrayInputStream;
+import usace.cc.plugin.api.internal.Storage;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.rmi.RemoteException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 
-import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.CommonPrefix;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
@@ -20,7 +21,6 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Object;
 //import software.amazon.nio.spi.s3.
-import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 import usace.cc.plugin.api.ConnectionDataStore;
 import usace.cc.plugin.api.DataStore;
 import usace.cc.plugin.api.DataStore.DataStoreException;
@@ -66,23 +66,13 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
 
     @Override
     public void copy(FileStore destStore, String srcPath, String destPath) throws DataStoreException{
-        byte[] data;
-        try {
-            data = getObject(srcPath);
-            ByteArrayInputStream bias = new ByteArrayInputStream(data);
-            destStore.put(bias, destPath);
-        } catch (RemoteException e) {
-           throw new DataStoreException(e);
+        try (InputStream source = get(srcPath).getContent()) {
+            destStore.put(source, destPath);
+        } catch (IOException | SdkException e) {
+            throw new DataStoreException(e);
         }
     }
 
-    /**
-     * Retrieves an input stream for the specified file in the S3 storage.
-     *
-     * @param path The path of the file to retrieve.
-     * @return The download response. The caller closes its content stream.
-     * @throws DataStoreException if the download fails
-     */
     @Override
     public GetObjectOutput get(String path) throws DataStoreException{
         return this.get(path,false);
@@ -90,7 +80,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
 
     private GetObjectOutput get(String path, boolean useAbsolutePath) throws DataStoreException{
         if (!useAbsolutePath){
-            path=postFix + "/"+ path;
+            path = Storage.key(postFix, Storage.object(path));
         }
         GetObjectRequest request = GetObjectRequest.builder()
             .bucket(bucket)
@@ -118,9 +108,18 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
     @Override
     public PutObjectOutput put(InputStream data, String path) throws DataStoreException{
         try {
-            byte[] bytes = data.readAllBytes();
-            return uploadToS3(config.aws_bucket, postFix + "/" + path, bytes);
-        } catch (IOException e) {
+            String key = Storage.key(postFix, Storage.object(path));
+            // Spool unknown lengths for repeatable, fixed-length requests.
+            var pending = Files.createTempFile("cc-upload-", ".part");
+            try {
+                Files.copy(data, pending, StandardCopyOption.REPLACE_EXISTING);
+                var request = PutObjectRequest.builder().bucket(config.aws_bucket).key(key).build();
+                var response = awsS3.putObject(request, RequestBody.fromFile(pending));
+                return new PutObjectOutput(response.eTag(), response.eTag());
+            } finally {
+                Files.deleteIfExists(pending);
+            }
+        } catch (IOException | SdkException e) {
             throw new DataStoreException(e);
         }
     }
@@ -135,7 +134,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
     public void delete(String path) throws DataStoreException {
         DeleteObjectRequest request = DeleteObjectRequest.builder()
             .bucket(config.aws_bucket)
-            .key(postFix + "/" + path)
+            .key(Storage.key(postFix, Storage.object(path)))
             .build();
             
         try{
@@ -169,90 +168,27 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
             if (!(root instanceof String prefix)) {
                 throw new S3Connection.ConfigurationException("params.root");
             }
+            postFix = Storage.key(prefix);
             AWSConfig settings = S3Connection.settings(ds.getDsProfile(), System.getenv());
             awsS3 = S3Connection.open(settings);
             config = settings;
             storeType = StoreType.S3;
             bucket = settings.aws_bucket;
-            postFix = prefix.replaceFirst("^/+", "");
             return this;
         } catch (RuntimeException e) {
             throw new FailedToConnectError(e);
         }
     }
 
-    private byte[] getObject(String path) throws RemoteException {
-        byte[] data;
-        try {
-            data = downloadBytesFromS3(path);
-        } catch (Exception e) {
-            throw new RemoteException("S3 object download failed", e);
-        }
-        return data;
-    }
-
-    private byte[] downloadBytesFromS3(String key) throws Exception{
-        key = postFix + "/" + key;
-        //System.out.println(key);
-        //System.out.println(bucket);
-        try {
-            GetObjectRequest request = GetObjectRequest.builder()
-                .bucket(bucket)
-                .key(key)
-                .build();
-                
-
-             ResponseBytes<GetObjectResponse> responseBytes = awsS3.getObject(request, ResponseTransformer.toBytes());
-            return responseBytes.asByteArray();
-        } catch (Exception e) {
-            throw e;
-        }
-    }
-
-    private PutObjectOutput uploadToS3(String bucketName, String objectKey, byte[] fileBytes) throws DataStoreException {
-        try {
-            PutObjectRequest request = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(objectKey)
-                .build();
-                
-            RequestBody body = RequestBody.fromBytes(fileBytes);
-            PutObjectResponse response = awsS3.putObject(request, body);
-            //System.out.println(response.eTag());
-            return new PutObjectOutput(response.eTag(), response.eTag()); // MD5 not available in v2, using ETag
-        } catch (SdkException e) {
-            throw new DataStoreException(e);
-        }
-    }
-
-    private void walkImpl(String absolutePath, FileVisitor visitor){
-        ListObjectsV2Request request = ListObjectsV2Request.builder()
-                    .bucket("project-data")
-                    .prefix(absolutePath)
-                    .delimiter("/") 
-                    .build();
-
-        ListObjectsV2Iterable paginator = awsS3.listObjectsV2Paginator(request);
-        for (var response : paginator) {
-            for (S3Object object : response.contents()) {
-                var fo = new S3FileObject(this,object,true);
-                visitor.visit(fo);
-            }
-            
-            for (CommonPrefix commonPrefix : response.commonPrefixes()) {
-                //recursively walk the common prefixes
-                walkImpl(commonPrefix.prefix(),visitor);
-            }
-        }
-
-    }
-
     @Override
     public void walk(String path, FileVisitor visitor) {
-        if (path != null && path.startsWith("/")) {
-            path=path.substring(1);
-        }
-        path=String.format("%s/%s",postFix,path);
-        walkImpl(path, visitor);
+        String key = Storage.key(postFix, path);
+        String directory = key.isEmpty() ? "" : key + "/";
+        var request = ListObjectsV2Request.builder().bucket(bucket).prefix(key).build();
+        awsS3.listObjectsV2Paginator(request).contents().stream()
+                .filter(obj -> !obj.key().endsWith("/"))
+                .filter(obj -> obj.key().equals(key) || obj.key().startsWith(directory))
+                .sorted(Comparator.comparing(S3Object::key))
+                .forEach(obj -> visitor.visit(new S3FileObject(this, obj, true)));
     }
 }
