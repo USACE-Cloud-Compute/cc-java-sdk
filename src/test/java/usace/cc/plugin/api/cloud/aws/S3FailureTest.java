@@ -66,6 +66,7 @@ class S3FailureTest {
         store.awsS3 = client;
         var failure = assertThrows(DataStoreException.class, () -> store.copy(store, "in", "out"));
         assertSame(timeout, rootCause(failure));
+        assertEquals(S3FailureKind.TRANSIENT, S3FailureKind.classify(failure));
     }
 
     @Test
@@ -73,6 +74,7 @@ class S3FailureTest {
         var failure = assertThrows(S3Exception.class,
                 () -> CcStoreS3.readPayload(client, "test-bucket", "job/payload"));
         assertSame(timeout, rootCause(failure));
+        assertEquals(S3FailureKind.TRANSIENT, S3FailureKind.classify(failure));
     }
 
     @Test
@@ -83,6 +85,7 @@ class S3FailureTest {
 
         var failure = assertThrows(DataStoreException.class, () -> store.putObject(input));
         assertInstanceOf(NoSuchFileException.class, failure.getCause());
+        assertEquals(S3FailureKind.MISSING_INPUT, S3FailureKind.classify(failure));
         assertEquals(0, uploads);
 
         byte[] bytes = {0, -1, 42};
@@ -117,6 +120,7 @@ class S3FailureTest {
 
         var failure = assertThrows(DataStoreException.class, () -> store.pullObject(input));
         assertSame(timeout, rootCause(failure));
+        assertEquals(S3FailureKind.TRANSIENT, S3FailureKind.classify(failure));
         assertEquals("existing", Files.readString(destination));
     }
 
@@ -162,6 +166,7 @@ class S3FailureTest {
         var failure = assertThrows(DataStoreException.class,
                 () -> payload.copyFilesToRemote("out", "default", root.toString()));
         assertSame(timeout, rootCause(failure));
+        assertEquals(S3FailureKind.TRANSIENT, S3FailureKind.classify(failure));
         Files.delete(file);
     }
 
@@ -171,6 +176,7 @@ class S3FailureTest {
         store.awsS3 = client;
         var failure = assertThrows(DataStoreException.class, () -> store.get("file"));
         assertSame(timeout, rootCause(failure));
+        assertEquals(S3FailureKind.TRANSIENT, S3FailureKind.classify(failure));
     }
 
     @Test

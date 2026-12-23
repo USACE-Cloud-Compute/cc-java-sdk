@@ -11,11 +11,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
+import usace.cc.plugin.api.cloud.aws.S3FailureKind;
 
 class PluginManagerTest {
     enum Scenario {
         EVENT_IDENTIFIER, PAYLOAD_PATH, ACTION_INPUT, ACTION_OUTPUT, ACTION_ATTRIBUTE,
-        ACTION_FALLBACK, LOOKUP_ORDER, SUBSTITUTION, MISSING_ENV, MISSING_ATTR, MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD
+        ACTION_FALLBACK, LOOKUP_ORDER, SUBSTITUTION, MISSING_ENV, MISSING_ATTR, MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD,
+        S3_MISSING_REGION, S3_BAD_ENDPOINT
     }
 
     @TestFactory
@@ -29,7 +31,11 @@ class PluginManagerTest {
             Path root = Files.createDirectory(temp.resolve(scenario.name()));
             if (scenario != Scenario.MISSING_PAYLOAD) {
                 Path job = Files.createDirectories(root.resolve("cc_store/job"));
-                if (scenario == Scenario.MALFORMED_PAYLOAD) {
+                if (scenario == Scenario.S3_BAD_ENDPOINT) {
+                    Files.writeString(job.resolve("payload"), """
+                            {"stores":[{"name":"files","store_type":"S3","profile":"WORK","params":{"root":""}}]}
+                            """);
+                } else if (scenario == Scenario.MALFORMED_PAYLOAD) {
                     Files.writeString(job.resolve("payload"), "{");
                 } else if (scenario == Scenario.MISSING_ENV || scenario == Scenario.MISSING_ATTR) {
                     String token = scenario == Scenario.MISSING_ENV ? "{ENV::ABSENT}" : "{ATTR::ABSENT}";
@@ -91,7 +97,16 @@ class PluginManagerTest {
             if (scenario == Scenario.SUBSTITUTION) {
                 env.put("EMPTY", "");
             }
-            env.put("CC_STORE_TYPE", "FS");
+            if (scenario != Scenario.S3_MISSING_REGION) {
+                env.put("CC_STORE_TYPE", "FS");
+            }
+            if (scenario == Scenario.S3_BAD_ENDPOINT) {
+                env.put("WORK_AWS_DEFAULT_REGION", "us-east-1");
+                env.put("WORK_AWS_S3_BUCKET", "bucket");
+                env.put("WORK_AWS_ACCESS_KEY_ID", "private-key");
+                env.put("WORK_AWS_SECRET_ACCESS_KEY", "private-secret");
+                env.put("WORK_AWS_ENDPOINT", "https://invalid host/?signature=private-value");
+            }
             env.put("CC_ROOT", "cc_store");
             env.put("CC_PAYLOAD_ID", "job");
             env.put("CC_EVENT_IDENTIFIER", "1");
@@ -103,6 +118,9 @@ class PluginManagerTest {
             try {
                 assertTrue(child.waitFor(30, TimeUnit.SECONDS), "Child JVM timed out");
                 assertEquals(0, child.exitValue(), Files.readString(log));
+                if (scenario == Scenario.S3_BAD_ENDPOINT) {
+                    assertFalse(Files.readString(log).contains("private-"));
+                }
             } finally {
                 child.destroyForcibly().waitFor();
             }
@@ -111,6 +129,20 @@ class PluginManagerTest {
 
     public static void main(String[] args) throws Exception {
         var scenario = Scenario.valueOf(args[0]);
+        if (scenario == Scenario.S3_MISSING_REGION || scenario == Scenario.S3_BAD_ENDPOINT) {
+            var error = assertThrows(IOManager.InvalidDataStoreException.class, PluginManager::getInstance);
+            assertEquals(S3FailureKind.CONFIGURATION, S3FailureKind.classify(error));
+            if (scenario == Scenario.S3_BAD_ENDPOINT) {
+                assertInstanceOf(ConnectionDataStore.FailedToConnectError.class, error.getCause());
+                assertTrue(error.getMessage().contains("AWS_ENDPOINT"));
+            } else {
+                assertTrue(error.getMessage().contains("AWS_DEFAULT_REGION"));
+            }
+            for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+                assertFalse(cause.toString().contains("private-"));
+            }
+            return;
+        }
         if (scenario == Scenario.MISSING_ROOT) {
             var error = assertThrows(IllegalArgumentException.class, PluginManager::getInstance);
             assertTrue(error.getMessage().contains("FSB_ROOT_PATH"));

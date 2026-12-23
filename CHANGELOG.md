@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Validate S3 connection settings before use and report failures through the
+  manager and file store exceptions. S3 file stores now require a nonblank
+  profile and a string `params.root`. Endpoint overrides exclude credentials,
+  queries and fragments.
+- Add `S3FailureKind.classify` for configuration, missing input, transient and
+  other failures. Retry and exit decisions remain with the plugin.
+
 - Report missing copy sources and store sessions instead of silently skipping
   transfers. Preserve S3 client failures through file store operations and
   directory uploads, and close downloads when destination setup fails.

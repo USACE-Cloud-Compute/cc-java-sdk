@@ -3,20 +3,14 @@ package usace.cc.plugin.api.cloud.aws;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
 import java.rmi.RemoteException;
-import java.util.Optional;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.model.CommonPrefix;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -30,7 +24,6 @@ import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 import usace.cc.plugin.api.ConnectionDataStore;
 import usace.cc.plugin.api.DataStore;
 import usace.cc.plugin.api.DataStore.DataStoreException;
-import usace.cc.plugin.api.EnvironmentVariables;
 import usace.cc.plugin.api.FileStore;
 import usace.cc.plugin.api.GetObjectOutput;
 import usace.cc.plugin.api.IOManager;
@@ -171,57 +164,23 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
      */
     @Override
     public ConnectionDataStore connect(DataStore ds) throws FailedToConnectError{
-        config = new AWSConfig();
-        config.aws_access_key_id = System.getenv(ds.getDsProfile() + "_" + EnvironmentVariables.AWS_ACCESS_KEY_ID);
-        config.aws_secret_access_key_id = System.getenv(ds.getDsProfile() + "_" + EnvironmentVariables.AWS_SECRET_ACCESS_KEY);
-        config.aws_region = System.getenv(ds.getDsProfile() + "_" + EnvironmentVariables.AWS_DEFAULT_REGION);
-        config.aws_bucket = System.getenv(ds.getDsProfile() + "_" + EnvironmentVariables.AWS_S3_BUCKET);
-        config.aws_endpoint = System.getenv(ds.getDsProfile() + "_"+ EnvironmentVariables.AWS_ENDPOINT);
-        
-        Region clientRegion = Region.of(config.aws_region);
         try {
-            AwsBasicCredentials credentials = AwsBasicCredentials.create(
-                config.aws_access_key_id, 
-                config.aws_secret_access_key_id
-            );
-
-            S3ClientBuilder clientBuilder = S3Client.builder()
-                .region(clientRegion)
-                .credentialsProvider(StaticCredentialsProvider.create(credentials));
-
-            if (config.aws_endpoint != null && !config.aws_endpoint.isEmpty()) {
-                clientBuilder
-                .endpointOverride(URI.create(config.aws_endpoint))
-                .forcePathStyle(true);
+            Object root = ds.getParameters().get(S3ROOT).orElse(null);
+            if (!(root instanceof String prefix)) {
+                throw new S3Connection.ConfigurationException("params.root");
             }
-
-            awsS3 = clientBuilder.build();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(e);
+            AWSConfig settings = S3Connection.settings(ds.getDsProfile(), System.getenv());
+            awsS3 = S3Connection.open(settings);
+            config = settings;
+            storeType = StoreType.S3;
+            bucket = settings.aws_bucket;
+            postFix = prefix.replaceFirst("^/+", "");
+            return this;
+        } catch (RuntimeException e) {
+            throw new FailedToConnectError(e);
         }
-
-        storeType = StoreType.S3;
-
-        String tmpRoot="";
-        
-        try {
-            Optional<String> optParam = ds.getParameters().get(FileStoreS3.S3ROOT);
-            if (optParam.isPresent()){
-                tmpRoot = optParam.get();
-            }
-        } catch (Exception e) {
-           throw new FailedToConnectError(e);
-        }
-        if (tmpRoot == ""){
-            System.out.print("Missing S3 Root Paramter. Cannot create the store.");
-        }
-        this.bucket = config.aws_bucket;
-        tmpRoot = tmpRoot.replaceFirst("^/+", "");
-        this.postFix = tmpRoot;
-        return this;
     }
+
     private byte[] getObject(String path) throws RemoteException {
         byte[] data;
         try {

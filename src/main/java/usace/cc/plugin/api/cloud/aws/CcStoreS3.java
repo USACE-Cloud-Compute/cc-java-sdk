@@ -1,18 +1,13 @@
 package usace.cc.plugin.api.cloud.aws;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.model.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -57,34 +52,8 @@ public class CcStoreS3 implements CcStore {
     }
 
     public CcStoreS3() {
-        AWSConfig acfg = new AWSConfig();
-        acfg.aws_access_key_id = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_ACCESS_KEY_ID);
-        acfg.aws_secret_access_key_id = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_SECRET_ACCESS_KEY);
-        acfg.aws_region = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_DEFAULT_REGION);
-        acfg.aws_bucket = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_S3_BUCKET);
-        acfg.aws_endpoint = System.getenv(EnvironmentVariables.CC_PROFILE + "_" + EnvironmentVariables.AWS_ENDPOINT);        
-        config = acfg;
-
-        Region clientRegion = Region.of(config.aws_region);
- 
-        S3ClientBuilder s3ClientBuilder = S3Client.builder()
-                .region(clientRegion)
-                .credentialsProvider(StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(config.aws_access_key_id, config.aws_secret_access_key_id)
-                ));
-
-        if (!(config.aws_endpoint == null || config.aws_endpoint.equals(""))) {
-            System.out.println(String.format("Using alt endpoint: %s", config.aws_endpoint));
-            config.aws_force_path_style = true;
-            config.aws_disable_ssl = true;
-            
-            s3ClientBuilder
-                .endpointOverride(URI.create(config.aws_endpoint))
-                .forcePathStyle(true);
-        }
-
-        awsS3 = s3ClientBuilder.build();
-        
+        config = S3Connection.settings(EnvironmentVariables.CC_PROFILE, System.getenv());
+        awsS3 = S3Connection.open(config);
         storeType = StoreType.S3;
         manifestId = System.getenv(EnvironmentVariables.CC_MANIFEST_ID);
         payloadId = System.getenv(EnvironmentVariables.CC_PAYLOAD_ID);

@@ -177,6 +177,39 @@ action input lookup for `result` finds the payload input. An `ANY` lookup
 finds the action output. If you deserialize a payload outside `PluginManager`,
 call `action.setParent(payload)` to enable fallback.
 
+## S3 connections and failures
+
+The payload store uses the prefix `CC`. Each S3 file store uses its own nonblank
+`profile` and requires a string `params.root`. An explicit empty string is valid.
+For each prefix, set these nonblank environment variables, replacing `<profile>`
+with the prefix.
+
+- `<profile>_AWS_DEFAULT_REGION`
+- `<profile>_AWS_S3_BUCKET`
+- `<profile>_AWS_ACCESS_KEY_ID`
+- `<profile>_AWS_SECRET_ACCESS_KEY`
+
+Leave `<profile>_AWS_ENDPOINT` unset or empty for the default endpoint. An HTTP
+or HTTPS override uses path-style addressing and must omit user information,
+query parameters and fragments. Connection checks run locally. They do not
+verify bucket existence, credentials or access permissions.
+
+During startup, `PluginManager.getInstance()` reports S3 connection failures
+through `IOManager.InvalidDataStoreException`. A file store connection also
+retains `ConnectionDataStore.FailedToConnectError` in the cause chain.
+Call `usace.cc.plugin.api.cloud.aws.S3FailureKind.classify(error)` on the
+caught exception to inspect typed causes, AWS error codes and HTTP status.
+
+| Result | Examples |
+| --- | --- |
+| `CONFIGURATION` | Missing required setting, invalid endpoint, unknown bucket or access key ID |
+| `MISSING_INPUT` | Missing local file or S3 `NoSuchKey` |
+| `TRANSIENT` | Socket or API timeout, throttling, HTTP 408, 429, 500, 502, 503 or 504 |
+| `OTHER` | Access denied, ambiguous 404 without an S3 error code, unrecognized failures |
+
+The host plugin decides whether to retry or exit. Avoid logging raw exception
+chains because upstream errors can contain sensitive request details.
+
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):
@@ -271,7 +304,7 @@ The tests need no AWS credentials, running services or preconfigured storage.
 Each manager case starts a fresh Java process with an explicit filesystem
 environment and its own temporary directory. The fixture in `src/test/resources/payload`
 uses the local store. The tests seed files as needed and JUnit removes them afterward.
-The S3 failure tests use a small client stub. Live S3 and TileDB are outside this suite.
+S3 tests use client stubs and offline client construction. Live S3 and TileDB are outside this suite.
 
 Open `build/reports/tests/test/index.html` for JUnit results and
 `build/reports/jacoco/test/html/index.html` for coverage, including the child JVMs.
