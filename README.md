@@ -143,6 +143,23 @@ string removes the token. Missing keys leave tokens in the path, including
 when you call an overload without a map. Supply trusted path components and
 validate any user-provided values before calling the SDK.
 
+## Running actions
+
+Actions may omit `attributes` or set it to `null`. In either case, action
+paths can still reference payload attributes during initialization.
+
+Register each runner class with `ActionRunnerRegistry.getInstance().registerActionRunnerClass(name, runnerClass)`.
+`PluginManager.RunActions()` matches the exact, case-sensitive action `name`.
+For example, an action with name `prepare` and type `run-steady` requires a
+registration for `prepare`. Each occurrence gets a fresh runner through its
+public no-argument constructor, in payload order. Runners extending
+`ActionRunnerBase` receive the manager, current action, name and logger before `Run()`.
+
+An unregistered name stops execution with an `ActionRunnerException` identifying
+the name. If a runner throws an exception, execution stops and the SDK wraps
+that exception as the cause of an `ActionRunnerException`. The calling plugin
+decides how to report the failure and which exit code to return.
+
 ## Store and data source lookup
 
 `PluginManager` links each action to its payload. An action searches its own

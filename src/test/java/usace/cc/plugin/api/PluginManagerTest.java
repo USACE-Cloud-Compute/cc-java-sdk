@@ -59,6 +59,15 @@ class PluginManagerTest {
                               }]
                             }
                             """);
+                } else if (scenario instanceof ActionDispatchTest.Scenario) {
+                    Files.writeString(job.resolve("payload"), """
+                            {"attributes":{"root":"model"}, "actions":[
+                              {"name":"prepare","type":"run-steady",
+                               "inputs":[{"name":"source","paths":{"default":"{ATTR::root}/input"}}]},
+                              {"name":"solve","type":"run-unsteady","attributes":null},
+                              {"name":"prepare","type":"run-steady","attributes":{}}
+                            ]}
+                            """);
                 } else {
                     String resource = scenario == Scenario.LOOKUP_ORDER ? "/lookup.json" : "/payload";
                     try (var input = PluginManagerTest.class.getResourceAsStream(resource)) {
