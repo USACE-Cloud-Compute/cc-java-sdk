@@ -11,6 +11,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
 import software.amazon.awssdk.regions.Region;
@@ -23,7 +24,6 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 //import software.amazon.nio.spi.s3.
 import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
@@ -87,7 +87,8 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
      * Retrieves an input stream for the specified file in the S3 storage.
      *
      * @param path The path of the file to retrieve.
-     * @return An {@link InputStream} for the file, or {@code null} if an error occurs.
+     * @return The download response. The caller closes its content stream.
+     * @throws DataStoreException if the download fails
      */
     @Override
     public GetObjectOutput get(String path) throws DataStoreException{
@@ -107,7 +108,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
             ResponseInputStream<GetObjectResponse> responseIs = awsS3.getObject(request, ResponseTransformer.toInputStream());
             var response = responseIs.response();
             return new GetObjectOutput(responseIs, response.contentType());
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
            throw new DataStoreException(e);
         } 
 
@@ -118,7 +119,8 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
      *
      * @param data The input stream containing the data to upload.
      * @param path The path where the data should be stored in the S3 storage.
-     * @return {@code true} if the upload operation is successful, otherwise {@code false}.
+     * @return The upload result.
+     * @throws DataStoreException if reading or uploading fails
      */
     @Override
     public PutObjectOutput put(InputStream data, String path) throws DataStoreException{
@@ -134,7 +136,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
      * Deletes a file from the specified path in the S3 storage.
      *
      * @param path The path of the file to delete.
-     * @return {@code true} if the deletion operation is successful, otherwise {@code false}.
+     * @throws DataStoreException if the deletion fails
      */
     @Override
     public void delete(String path) throws DataStoreException {
@@ -145,7 +147,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
             
         try{
             awsS3.deleteObject(request);
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new DataStoreException(e);
         }
     }
@@ -259,7 +261,7 @@ public class FileStoreS3 implements FileStore, ConnectionDataStore {
             PutObjectResponse response = awsS3.putObject(request, body);
             //System.out.println(response.eTag());
             return new PutObjectOutput(response.eTag(), response.eTag()); // MD5 not available in v2, using ETag
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new DataStoreException(e);
         }
     }

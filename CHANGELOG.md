@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Report missing copy sources and store sessions instead of silently skipping
+  transfers. Preserve S3 client failures through file store operations and
+  directory uploads, and close downloads when destination setup fails.
+
 - Stop S3 uploads when the local file cannot be read. Report local read and
   destination write failures through DataStoreException with the original cause.
 

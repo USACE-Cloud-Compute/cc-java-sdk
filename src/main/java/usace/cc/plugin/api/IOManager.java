@@ -12,6 +12,7 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -244,41 +245,29 @@ public class IOManager {
     public void copyFilesToLocal(String dataSourceName, String pathkey, String localDir,
             Map<String, String> templateVars)
             throws IOException {
-        var input = new GetDataSourceInput(dataSourceName, DataSourceIOType.INPUT);
-        Optional<DataSource> sourceOpt = getDataSource(input);
-        if (sourceOpt.isPresent()){
-            DataSource datasource = sourceOpt.get();
-            Optional<DataStore> storeOpt = getStore(datasource.getStoreName());
-            if (storeOpt.isPresent()){
-                DataStore store = storeOpt.get();
-                FileStore fs = (FileStore)store.getSession();
-
-                //get object info
-                String relativePath = datasource.getPath(pathkey, templateVars);
-                String basePath = (String)store.getParameters().get("root")
-                        .orElseThrow(() -> new IOException("Root path not configured for store: " + store.getName()));
-
-                String startPath = String.format("%s/%s",basePath,relativePath);
-
-                fs.walk(relativePath, (fo)->{                    
-                    try {
-                        String remotename = fo.name();
-                        String localname = replacePaths(remotename,startPath,localDir,true);
-                        GetObjectOutput objdata = fo.get();
-                        Path outPath = Paths.get(localname);
-                        Files.createDirectories(outPath.getParent());
-                        try(InputStream srcStream = objdata.getContent();
-                            OutputStream destStream = new FileOutputStream(localname)){
-                                copyStreams(srcStream, destStream);
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                    } catch (IOException | DataStoreException e) {
-                        throw new RuntimeException(e);
-                    }        
-                });   
-            }
+        DataSource source = getInputDataSource(dataSourceName)
+                .orElseThrow(() -> new InvalidDataSourceException("Input data source not found"));
+        DataStore store = getStore(source.getStoreName())
+                .orElseThrow(() -> new IOException("Input store not found"));
+        if (!(store.getSession() instanceof FileStore fs)) {
+            throw new IOException("Input file store session unavailable");
         }
+        String relativePath = source.getPath(pathkey, templateVars);
+        String basePath = (String) store.getParameters().get("root")
+                .orElseThrow(() -> new IOException("Root path not configured for store: " + store.getName()));
+        String startPath = String.format("%s/%s", basePath, relativePath);
+
+        fs.walk(relativePath, fo -> {
+            String localname = replacePaths(fo.name(), startPath, localDir, true);
+            try (InputStream src = fo.get().getContent()) {
+                Files.createDirectories(Paths.get(localname).getParent());
+                try (OutputStream dest = new FileOutputStream(localname)) {
+                    copyStreams(src, dest);
+                }
+            } catch (IOException | DataStoreException e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     private String replacePaths(String val, String replacePattern, String replacement, boolean keepLeadingSlash){
@@ -525,19 +514,21 @@ public class IOManager {
     public void copyFileToRemote(String destinationName, String pathKey, String localPath,
             Map<String, String> templateVars)
             throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException {
-        Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(destinationName, DataSourceIOType.OUTPUT));
-        if(dsOpt.isPresent()){
-            var ds = dsOpt.get();
-            Optional<FileStore> fdsOpt = getStoreSession(ds.getStoreName());
-            if(fdsOpt.isPresent()){
-                var fdstore = fdsOpt.get();
-                File localFile = new File(localPath);
-                String filepath = ds.getPath(pathKey, templateVars);
-                try (InputStream reader = new FileInputStream(localFile)) {
-                    fdstore.put(reader, filepath);
-                }
-            }    
-        } 
+        DataSource ds = getOutputDataSource(destinationName)
+                .orElseThrow(() -> new InvalidDataSourceException("Output data source not found"));
+        FileStore store = requireOutputStore(ds);
+        String filepath = ds.getPath(pathKey, templateVars);
+        try (InputStream reader = new FileInputStream(localPath)) {
+            store.put(reader, filepath);
+        }
+    }
+
+    private FileStore requireOutputStore(DataSource source) throws InvalidDataStoreException {
+        Object session = getStoreSession(source.getStoreName()).orElse(null);
+        if (session instanceof FileStore store) {
+            return store;
+        }
+        throw new InvalidDataStoreException("Output file store session unavailable");
     }
 
     public void copyFilesToRemote(String destinationName, String pathKey, String localPathString) throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException{
@@ -548,31 +539,23 @@ public class IOManager {
     public void copyFilesToRemote(String destinationName, String pathKey, String localPathString,
             Map<String, String> templateVars)
             throws InvalidDataSourceException, InvalidDataStoreException, IOException, DataStoreException {
-        Optional<DataSource> dsOpt = this.getDataSource(new GetDataSourceInput(destinationName, DataSourceIOType.OUTPUT));
-        if(dsOpt.isPresent()){
-            var ds = dsOpt.get();
-            var dsPath = ds.getPath(pathKey, templateVars);
-            Optional<FileStore> fdsOpt = getStoreSession(ds.getStoreName());
-            var fds = fdsOpt.get();
-            Path localPath = Path.of(localPathString);
-            try (Stream<Path> paths = Files.walk(localPath)) {
-                paths.forEach((p)->{
-                    if (Files.isRegularFile(p)){
-                        try (InputStream reader = new FileInputStream(p.toFile())) {
-                            String relativePath = p.toString().replace(localPathString, "");
-                            String remotePath = Paths.get(dsPath,relativePath).toString();
-                            fds.put(reader, remotePath);
-                        } catch(Exception ex){
-                            throw new RuntimeException(ex);
-                        }
-                    }
-                });
-            } catch (IOException e) {
-                throw e;
+        DataSource ds = getOutputDataSource(destinationName)
+                .orElseThrow(() -> new InvalidDataSourceException("Output data source not found"));
+        FileStore store = requireOutputStore(ds);
+        String dsPath = ds.getPath(pathKey, templateVars);
+        try (Stream<Path> paths = Files.walk(Path.of(localPathString))) {
+            var files = paths.filter(Files::isRegularFile).iterator();
+            while (files.hasNext()) {
+                Path file = files.next();
+                String relativePath = file.toString().replace(localPathString, "");
+                String remotePath = Paths.get(dsPath, relativePath).toString();
+                try (InputStream reader = Files.newInputStream(file)) {
+                    store.put(reader, remotePath);
+                }
             }
-
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
-
     }
 
     /**
