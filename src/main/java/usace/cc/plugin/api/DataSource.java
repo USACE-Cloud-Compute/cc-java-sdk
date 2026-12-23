@@ -49,6 +49,14 @@ public class DataSource {
         return this.paths.get(pathkey);
     }
 
+    /**
+     * Resolves VAR tokens for one operation without changing the stored path.
+     * Missing variables remain literal. Replacement values are never re-scanned.
+     */
+    public String getPath(String pathKey, Map<String, String> templateVars) {
+        return Substituter.substitutePathVariables(getPath(pathKey), templateVars);
+    }
+
     public void setPaths(Map<String,String> paths){
         this.paths=paths;
     }

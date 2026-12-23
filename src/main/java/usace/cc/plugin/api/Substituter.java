@@ -58,6 +58,16 @@ public class Substituter {
         ")?\\}"
     );
 
+    static String substitutePathVariables(String path, Map<String, String> templateVars) {
+        if (path == null || templateVars.isEmpty()) {
+            return path;
+        }
+        return substitutionPattern.matcher(path).replaceAll(match -> {
+            String value = "VAR".equals(match.group(1)) ? templateVars.get(match.group(2)) : null;
+            return Matcher.quoteReplacement(value == null ? match.group() : value);
+        });
+    }
+
     public static List<EmbeddedVar> match(String subval){
         Matcher matcher = substitutionPattern.matcher(subval);
         var embeddedVars = new ArrayList<EmbeddedVar>();

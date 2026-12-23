@@ -13,6 +13,15 @@ import static org.assertj.core.api.Assertions.*;
 public class SubstituterTest {
 
     @Test
+    void resolvesOnlySuppliedVariablesInOnePass() {
+        String path = "{VAR::a}/{VAR::b}/{VAR::empty}/{VAR::missing}/{ENV::a}/{ATTR::a}";
+        var vars = Map.of("a", "{VAR::b}", "b", "$1\\file", "empty", "");
+        assertEquals("{VAR::b}/$1\\file//{VAR::missing}/{ENV::a}/{ATTR::a}",
+                Substituter.substitutePathVariables(path, vars));
+        assertEquals(path, Substituter.substitutePathVariables(path, Map.of()));
+    }
+
+    @Test
     public void testMatcher(){
         //var substituter = new Substituter();
         var embeddedVars = Substituter.match("test me {ATTR::scenario[]}");

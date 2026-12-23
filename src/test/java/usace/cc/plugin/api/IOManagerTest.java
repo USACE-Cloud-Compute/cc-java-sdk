@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -12,7 +13,7 @@ import usace.cc.plugin.api.local.FileStoreLocal;
 
 class IOManagerTest {
     enum Scenario {
-        STORE, SESSION, DATA_SOURCE, INPUT, OUTPUT, STREAM, COPY_TO_LOCAL, COPY_TO_STORE, PUT, MISSING_INPUT
+        STORE, SESSION, DATA_SOURCE, INPUT, OUTPUT, STREAM, COPY_TO_LOCAL, COPY_TO_STORE, PUT, VARIABLES, MISSING_INPUT
     }
 
     @TestFactory
@@ -56,6 +57,24 @@ class IOManagerTest {
                 var result = payload.put(bytes, "test-out2", "default", null);
                 assertEquals("", result.getFilecode());
                 assertArrayEquals(bytes, payload.get("test-in1", "default", null));
+            }
+            case VARIABLES -> {
+                var action = payload.getActions()[0];
+                var input = action.getInputDataSource("test-in1").orElseThrow();
+                var output = action.getOutputDataSource("test-out2").orElseThrow();
+                String template = "cc_store/conformance/{VAR::run}/{VAR::run}.bin";
+                var first = Map.of("run", "first");
+                var second = Map.of("run", "second");
+                action.put(bytes, "test-out2", "run", null, first);
+                assertArrayEquals(bytes, Files.readAllBytes(data.resolve("cc_store/conformance/first/first.bin")));
+                Files.writeString(local, "second");
+                action.copyFileToRemote("test-out2", "run", local.toString(), second);
+                assertArrayEquals(bytes, action.get(input, "run", null, first));
+                assertArrayEquals(Files.readAllBytes(local), action.get("test-in1", "run", null, second));
+                action.copyFileToLocal("test-in1", "run", local.toString(), first);
+                assertArrayEquals(bytes, Files.readAllBytes(local));
+                assertEquals(template, input.getPath("run"));
+                assertEquals(template, output.getPath("run"));
             }
             case MISSING_INPUT -> assertThrows(DataStore.DataStoreException.class,
                     () -> payload.get("image1", "default", null));

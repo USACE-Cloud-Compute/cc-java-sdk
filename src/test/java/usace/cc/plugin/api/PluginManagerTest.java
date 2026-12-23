@@ -49,11 +49,12 @@ class PluginManagerTest {
                                 "attributes":{
                                   "root":"local", "target":"{ATTR::root}/{ENV::CC_EVENT_IDENTIFIER}",
                                   "nested":{"source":"{ATTR::root}"},
+                                  "job":"{ATTR::sites[]}/{VAR::run}",
                                   "items":["{ATTR::sites[1]}","{ATTR::labels['a']}","{ENV::EMPTY}"]
                                 },
                                 "inputs":[{"name":"{ATTR::root}","paths":{"file":"{ATTR::sites[]}"}}],
                                 "outputs":[{"name":"result-{ATTR::root}",
-                                  "paths":{"default":"{ATTR::target}/{VAR::file}"},
+                                  "paths":{"default":"{ATTR::target}/{VAR::file}","second":"{ATTR::job-1}.bin"},
                                   "data_paths":{"group":"{ATTR::root}/{ATTR::labels['a']}"}}]
                               }]
                             }
@@ -150,12 +151,18 @@ class PluginManagerTest {
                         .getPaths().get("default"));
                 var attrs = action.getAttributes().getAttributes();
                 assertEquals("cc_store/1", attrs.get("target"));
+                assertFalse(attrs.containsKey("job"));
+                assertEquals("a/{VAR::run}", attrs.get("job-0"));
+                assertEquals("b/{VAR::run}", attrs.get("job-1"));
                 assertEquals(java.util.Map.of("source", "cc_store"), attrs.get("nested"));
                 assertEquals(java.util.List.of("b", "east", ""), attrs.get("items"));
                 assertEquals(java.util.Map.of("file-0", "a", "file-1", "b"),
                         action.getInputDataSource("local").orElseThrow().getPaths());
                 var output = action.getOutputDataSource("result-local").orElseThrow();
                 assertEquals("cc_store/1/{VAR::file}", output.getPaths().get("default"));
+                assertEquals("b/trial.bin", output.getPath("second", java.util.Map.of("run", "trial")));
+                assertEquals("b/{VAR::run}.bin", output.getPath("second"));
+                assertEquals("b/{VAR::run}", attrs.get("job-1"));
                 assertEquals("local/east", output.getDataPaths().orElseThrow().get("group"));
             }
             case ACTION_FALLBACK -> {
