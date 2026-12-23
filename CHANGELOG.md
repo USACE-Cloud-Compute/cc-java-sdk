@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Allow actions with omitted or null attributes to initialize and use
+  payload attributes for path substitution.
+- Document and test action dispatch by name, ordered repeats and stopping
+  on missing or failing runners, including propagation of the original cause.
+
 - Add per-call VAR substitution to data source path lookup, reads, writes
   and file copies. Existing overloads keep literal paths. Each operation
   can supply different values without changing the original template.

@@ -127,11 +127,12 @@ public final class PluginManager {
         }
 
         for (Action action :this.payload.getActions()){
-            var newActionAttr = substituteAttributes(action.getAttributes().getAttributes(), attrs.getAttributes());
-            action.setAttributes(newActionAttr);
-
-            //create a merged map for action path substitution
-            var mergedAttr = attrs.merge(action.getAttributes());
+            var mergedAttr = attrs;
+            var actionAttrs = action.getAttributes().getAttributes();
+            if (actionAttrs != null) {
+                action.setAttributes(substituteAttributes(actionAttrs, attrs.getAttributes()));
+                mergedAttr = attrs.merge(action.getAttributes());
+            }
   
             for (DataSource ds : action.getInputs()){ 
                 substitutePaths(ds,mergedAttr);
