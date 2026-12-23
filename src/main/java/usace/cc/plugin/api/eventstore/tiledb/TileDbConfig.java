@@ -74,7 +74,8 @@ public class TileDbConfig implements AutoCloseable{
         try{
             this.config.close();
         } catch(Exception ex){
-            ex.printStackTrace();
+            new usace.cc.plugin.api.Logger(TileDbConfig.class.getName()).error(
+                    "TileDB configuration close failed", "errorType", ex.getClass().getSimpleName());
         }
     }
 

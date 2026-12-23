@@ -1,0 +1,6 @@
+{"time":"2026-12-23T10:02:13.3078689-08:00","level":"DEBUG","msg":"starting"}
+{"time":"2026-12-23T10:02:13.3084901-08:00","level":"INFO","msg":"ready","count":2,"ok":true}
+{"time":"2026-12-23T10:02:13.3084901-08:00","level":"WARN","msg":"retry"}
+{"time":"2026-12-23T10:02:13.3084901-08:00","level":"ERROR","msg":"failed","errorType":"IOException"}
+{"time":"2026-12-23T10:02:13.3084901-08:00","level":"ACTION","msg":"running","action":"compute"}
+{"time":"2026-12-23T10:02:13.3084901-08:00","level":"SENDMESSAGE","msg":"done","progress":100,"channel":"status","manifest":"m1","payload":"p1"}

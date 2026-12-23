@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Route diagnostics through SLF4J and add an opt-in Go-compatible JSON
+  configuration. Correct numeric severity filtering, default to INFO and
+  retain status messages at restrictive SDK thresholds. Custom encoders
+  should read SLF4J key/value pairs and expect SENDMESSAGE in place of MESSAGE.
+
 - Honor explicit S3 disk sources and keys containing spaces. Join portable FS
   and S3 paths consistently. Existing S3 keys with redundant separators or
   literal backslashes may need migration.
