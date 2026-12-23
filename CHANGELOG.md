@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stop S3 uploads when the local file cannot be read. Report local read and
+  destination write failures through DataStoreException with the original cause.
+
 - Allow actions with omitted or null attributes to initialize and use
   payload attributes for path substitution.
 - Document and test action dispatch by name, ordered repeats and stopping

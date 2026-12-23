@@ -13,7 +13,7 @@ import usace.cc.plugin.api.Payload;
 public final class PayloadFixtureClient implements S3Client {
     private final byte[] body;
 
-    private PayloadFixtureClient(byte[] body) {
+    PayloadFixtureClient(byte[] body) {
         this.body = body;
     }
 
