@@ -62,6 +62,7 @@ public final class PluginManager {
             this.payload = cs.getPayload();
             this.connectStores(payload.getStores());
             for (Action action : payload.getActions()) {
+                action.setParent(payload);
                 this.connectStores(action.getStores());
             }
             substituteVariables();
