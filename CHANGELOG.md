@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `compareApi` and run the CI test and coverage summary with JDK 17.
+
+- Stage multi-file uploads and atomically rename new FS directories. For
+  existing destinations and S3, attempt to restore earlier contents on
+  failure. Review read/delete permissions and temporary disk requirements.
+- Add a standalone filesystem example and pin the Gradle 8.14 distribution checksum.
+
 - Route diagnostics through SLF4J and add an opt-in Go-compatible JSON
   configuration. Correct numeric severity filtering, default to INFO and
   retain status messages at restrictive SDK thresholds. Custom encoders
@@ -78,8 +85,14 @@
 - Run SDK tests without cloud credentials using isolated filesystem fixtures.
   Check all six substitution tokens and remove the obsolete TileDB test.
 
+## 1.1.5 (2026-12-22)
+
 - Upload the bundled SDK JAR to an existing GitHub Release without replacing
   its notes or existing assets.
+
+## 1.1.4 (2026-12-22)
+
+- Document the 1.1.3 changes. No SDK code changed.
 
 ## 1.1.3 (2026-12-22)
 

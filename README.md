@@ -2,6 +2,32 @@
 
 This is the SDK implementation for authoring Java cloud compute plugins.
 
+## Run a local plugin
+
+Use Java 17 from the repository root. The first build downloads dependencies.
+On Windows replace `./gradlew` with `.\gradlew.bat`.
+
+```sh
+./gradlew clean shadowJar
+./gradlew -p examples/fs clean run
+./gradlew -p examples/fs run -Pjob=missing
+```
+
+The [standalone Gradle project](examples/fs/build.gradle) uses the single
+bundled JAR in `build/libs`. It sets `CC_STORE_TYPE=FS`, `FSB_ROOT_PATH` to
+the absolute example directory, `CC_ROOT=.`, `CC_PAYLOAD_ID=job` and
+`CC_EVENT_IDENTIFIER=1`. No credentials or Docker are needed.
+[Publish](examples/fs/src/main/java/Publish.java) registers the `publish`
+action in [job/payload](examples/fs/job/payload). Keep the top-level
+`"attributes": {}` even when empty. The second command copies both input
+files to `examples/fs/build/output/files`. Expect `1` in `count.txt` and
+`Hello from Cloud Compute` in `message.txt`. The last command intentionally
+fails at startup with `NoSuchFileException` for `missing/payload`.
+
+Report problems through [SDK issues](https://github.com/USACE-Cloud-Compute/cc-java-sdk/issues)
+with the SDK and Java versions, backend and a synthetic reproducer. See
+[standards](standards.md) and [contributing](CONTRIBUTING.md).
+
 ## Payload attributes
 
 Use `get(key, type)` to check the value type when reading an attribute.
@@ -110,7 +136,7 @@ Supplying `Map.of("run", "trial")` for a file operation resolves that path
 to `b/trial.bin`. The action attribute retains its VAR token.
 
 **Open compatibility question.** Should generated keys use list indices
-or values? Java and Python (`05aa719`) use indices for this example.
+or values? Java uses indices for this example.
 Go (`7fa12ab`) uses values, producing `job-a` and `job-b`. Jobs that
 look up generated keys need to account for this difference.
 
@@ -198,8 +224,30 @@ Disk transfers and file-store streams use streaming from the first byte.
 S3 file-store uploads spool the input to temporary disk for a known length and retries.
 Allow writable JVM temporary space for one object per concurrent upload. Local writes
 use a sibling staging file. A failed read preserves the previous file. Directory
-transfers can leave earlier files in place if a later file fails. Byte-array methods
+downloads can leave earlier files in place if a later file fails. Byte-array methods
 and JSON payload parsing still require memory proportional to the input.
+
+### Multi-file uploads
+
+`copyFilesToRemote` orders files by normalized key and rejects duplicates.
+For a new, non-root FS destination, it stages the directory beside its target
+and publishes it with one atomic rename. The mount must support atomic moves.
+Empty directories produce no objects. One-file transfers still use a single put.
+
+For existing directories, store roots and S3, reserve temporary disk for
+all incoming files and the previous contents of every affected key, in
+addition to the per-upload space above. The SDK reads these before writing.
+S3 jobs need read, write and delete access and must be able to distinguish
+missing keys from denied reads. An ambiguous read failure stops publication.
+Check write-only profiles before upgrading.
+
+On a write failure the SDK tries to restore original bytes and delete new
+keys in reverse order, including the last attempted key. Inspect suppressed
+exceptions for recovery failures. This requires exclusive writers. Readers
+can observe intermediate states. Crashes, delayed requests and failed recovery
+can leave partial results. Object metadata and version history are outside
+this guarantee. Use a fresh output prefix per job and release it to consumers
+only after success. Independent calls to `put` are separate operations.
 
 Java registers FS and S3 file stores and a separate TileDB EventStore.
 The comparison covers only FS and S3. The proposed data-store schema at
@@ -248,6 +296,12 @@ and its JSON encoder handle output, escaping and timestamps. Writing JSON
 directly would bypass host routing and require maintaining a second formatter.
 The bundled JAR still includes Logback.
 
+HMS Runner consumes the bundled JAR. Keep its provider when using that artifact.
+To select another SLF4J 2 provider with the thin Maven artifact, exclude both
+`ch.qos.logback` and `net.logstash.logback` on the SDK dependency and supply
+one provider at runtime. Check `runtimeClasspath` for other bindings.
+The example XML requires Logback and the encoder.
+
 To try the Go-compatible stdout format, start Java with
 `-Dlogback.configurationFile=cc-slog.xml` before `-jar`. This selects the
 [example configuration](src/main/resources/cc-slog.xml) for the whole process.
@@ -284,6 +338,7 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 
 ```sh
 ./gradlew build             # Compile, test, and build the SDK JAR
+./gradlew compareApi        # Compare the thin JAR with the v1.1.5 API
 ./gradlew clean build shadowJar  # Repeat CI verification
 ./gradlew shadowJar        # Build a bundled JAR containing dependencies
 ```
