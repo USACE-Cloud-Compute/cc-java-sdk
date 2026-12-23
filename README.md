@@ -240,6 +240,44 @@ caught exception to inspect typed causes, AWS error codes and HTTP status.
 The host plugin decides whether to retry or exit. Avoid logging raw exception
 chains because upstream errors can contain sensitive request details.
 
+## Structured logging
+
+The SDK uses SLF4J 2 to pass typed fields and severity to the host's logging
+system. The small CC wrapper handles thresholds and status metadata. Logback
+and its JSON encoder handle output, escaping and timestamps. Writing JSON
+directly would bypass host routing and require maintaining a second formatter.
+The bundled JAR still includes Logback.
+
+To try the Go-compatible stdout format, start Java with
+`-Dlogback.configurationFile=cc-slog.xml` before `-jar`. This selects the
+[example configuration](src/main/resources/cc-slog.xml) for the whole process.
+It routes `PluginManager` and `usace.cc.*` to JSON and other loggers at WARN
+or higher to stderr. For action runners with other names, copy the configuration
+and add a logger entry for each runner name using the same CC appender.
+Hosts with existing logging policies can reuse just the encoder.
+
+```java
+pm.log.info("ready", "count", 2, "ok", true);
+pm.log.sendMessage("done", "progress", 100, "channel", "status");
+```
+
+Set `CC_LOGGING_LEVEL` to DEBUG (1–29), INFO (30–59, default), WARN (60–69)
+or ERROR (70 and above). This corrects the old reversed numeric comparison.
+ACTION uses INFO severity. SENDMESSAGE bypasses the SDK threshold and needs
+INFO enabled in the host. It defaults to channel `status` and includes
+`CC_MANIFEST_ID` and `CC_PAYLOAD_ID` as `manifest` and `payload` (empty if unset).
+The SDK adds `event` when `CC_EVENT_IDENTIFIER` is set. Only pass safe identifiers,
+messages and fields. Caller-supplied strings are emitted verbatim. Never pass
+credentials, signed URLs, payload contents or raw exception messages.
+
+`./gradlew test --tests '*LoggingTest'` compares six decoded JSON records with
+[stdout captured](src/test/resources/logging/go.jsonl) from cc-go-sdk
+`7fa12ab`. To reproduce, run
+`go run -mod=readonly ../cc-java-sdk/src/test/resources/logging/reference.go`
+from that Go checkout. The test validates timestamps independently and ignores
+object key order. It covers stdout only. It does not deliver to a Go MessageWriter
+or exit the JVM on failure.
+
 ## Building
 
 Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed):

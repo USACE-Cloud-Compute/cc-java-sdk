@@ -1,0 +1,18 @@
+<configuration>
+    <appender name="CC" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp><fieldName>time</fieldName></timestamp>
+                <keyValuePairs/>
+                <message><fieldName>msg</fieldName></message>
+            </providers>
+        </encoder>
+    </appender>
+    <appender name="DIAGNOSTICS" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder><pattern>%level %logger - %msg%n</pattern></encoder>
+    </appender>
+    <logger name="PluginManager" level="DEBUG" additivity="false"><appender-ref ref="CC"/></logger>
+    <logger name="usace.cc" level="DEBUG" additivity="false"><appender-ref ref="CC"/></logger>
+    <root level="WARN"><appender-ref ref="DIAGNOSTICS"/></root>
+</configuration>

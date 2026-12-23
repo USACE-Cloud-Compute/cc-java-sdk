@@ -240,7 +240,6 @@ public class Recordset<T> {
             
             Class<?> componentType = clazz.getComponentType();
             for (Field f : componentType.getDeclaredFields()){
-                System.out.println(f.getName());
                 if (f.isAnnotationPresent(EventStoreAttr.class)){
                     ArrayAttrData aad = new ArrayAttrData();
                     var annotation = f.getDeclaredAnnotation(EventStoreAttr.class);

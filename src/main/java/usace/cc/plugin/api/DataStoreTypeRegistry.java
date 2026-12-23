@@ -27,9 +27,9 @@ public class DataStoreTypeRegistry{
                 var instance = clazz.getDeclaredConstructor().newInstance();
                 return Optional.of((T)instance);
             } catch (Exception ex){
-                //@TODO add logging.  
-                //Currently just fall thorugh to the final Optional.empty()
-                ex.printStackTrace();
+                new Logger(DataStoreTypeRegistry.class.getName()).error("Store initialization failed",
+                        "storeType", st.name(), "errorType",
+                        (ex.getCause() == null ? ex : ex.getCause()).getClass().getSimpleName());
             }
         }
         return Optional.empty();
