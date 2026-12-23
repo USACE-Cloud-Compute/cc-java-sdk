@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Test typed attribute defaults, required values, numeric limits and mixed
+  lists. Document differences from Go for nulls and type conversions.
+
 - Link actions to their payload in `PluginManager`, matching Go lookup order.
   Jobs that previously got an empty result for a missing action store, input
   or output now find a matching payload entry. Local matches still win.
