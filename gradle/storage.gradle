@@ -79,10 +79,16 @@ abstract class StorageCheck extends DefaultTask {
                      '-cp', cp, 'usace.cc.plugin.api.cloud.aws.StorageProbe', backend.get()]
         if (linux) {
             def env = settings.collectMany { key, value -> ['-e', key + '=' + value] }
+            // Keep nested bind-mount outputs removable by the Linux runner.
+            def user = []
+            if (System.getProperty('os.name') == 'Linux') {
+                def owner = java.nio.file.Files.readAttributes(work.toPath(), 'unix:uid,gid')
+                user = ['--user', "${owner.uid}:${owner.gid}".toString()]
+            }
             processes.exec {
                 commandLine(['docker', 'run', '--rm', '--network', network,
                              '-v', classes + ':/classes:ro', '-v', work.absolutePath + ':/work'] +
-                        env + ['eclipse-temurin:17-jdk-jammy', 'java'] + probe)
+                        user + env + ['eclipse-temurin:17-jdk-jammy', 'java'] + probe)
             }
         } else {
             def javaPath = launcher.get().executablePath.asFile

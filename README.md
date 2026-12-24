@@ -353,7 +353,7 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 ```sh
 ./gradlew build             # Compile, test, and build the SDK JAR
 ./gradlew compareApi        # Compare the thin JAR with the API at f783589
-./gradlew clean build shadowJar  # Repeat CI verification
+./gradlew clean build shadowJar  # Build and test both JARs without Docker
 ./gradlew shadowJar        # Build a bundled JAR containing dependencies
 ```
 
@@ -388,6 +388,16 @@ is pushed. It validates that the tag is `vMAJOR.MINOR.PATCH` (for example,
 Pull requests and release tags run the [same verification steps](.github/actions/verify/action.yml)
 on Ubuntu with Temurin 17. Pull requests use read-only repository access.
 The release workflow proceeds to publication only after verification succeeds.
+
+To repeat CI verification locally, start Docker with Linux containers and run
+
+```sh
+./gradlew --no-daemon clean build shadowJar compareApi storageTest
+```
+
+The API check and [storage comparison](#optional-storage-comparison) run
+on every pull request and release tag. Check the Gradle log for the API
+counts and the host and Linux results for FS and S3Mock.
 
 The Gradle build runs JUnit and checks a small consumer against each JAR.
 The thin JAR uses its runtime dependencies. The bundled JAR runs with only
