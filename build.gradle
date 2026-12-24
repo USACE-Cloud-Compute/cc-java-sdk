@@ -143,8 +143,8 @@ def apiJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
 def apiJdk = javaToolchains.launcherFor(java.toolchain)
 tasks.register('compareApi', Exec) {
     group = 'verification'
-    description = 'Compare the thin JAR with the v1.1.5 public API.'
-    inputs.files(apiJar, 'api/Compare.java', 'api/1.1.5.txt')
+    description = 'Compare the thin JAR with the public API at f783589.'
+    inputs.files(apiJar, 'api/Compare.java', 'api/f783589.txt')
     executable = apiJdk.get().executablePath.asFile
-    args 'api/Compare.java', apiJar.get().asFile, 'api/1.1.5.txt'
+    args 'api/Compare.java', apiJar.get().asFile, 'api/f783589.txt'
 }

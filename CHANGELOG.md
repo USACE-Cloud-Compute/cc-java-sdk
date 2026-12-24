@@ -5,10 +5,10 @@
 - Lock Gradle dependency versions, verify downloads with SHA-256 and use stable
   archive ordering and timestamps for the thin and bundled JARs.
 
-- **Breaking change** Remove the TileDB dependency, native build, `StoreType.TILEDB`,
+- Retire the unused TileDB dependency, native build, `StoreType.TILEDB`,
   `TileDbConfig` and `TileDbEventStore`. Legacy payloads fail at startup.
-  Keep existing images until [affected jobs migrate](README.md#migrating-tiledb-jobs)
-  to exported FS or S3 files or another array implementation.
+  No plugin used TileDB. Set the [API baseline](standards.md#tiledb-removal-review)
+  after retirement so the check covers all 411 remaining declarations.
 
 - Add `compareApi` and run the CI test and coverage summary with JDK 17.
 
