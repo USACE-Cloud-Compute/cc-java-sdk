@@ -5,6 +5,5 @@ public enum StoreType {
 	FS,
 	WS,
 	RDBMS,
-	EBS,
-	TILEDB
+	EBS
 }
