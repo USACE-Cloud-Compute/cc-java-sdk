@@ -257,7 +257,7 @@ root for S3 and reads the region from `<profile>_AWS_DEFAULT_REGION`.
 
 ### Migrating TileDB jobs
 
-This breaking change removes `StoreType.TILEDB`, `TileDbConfig` and
+The SDK retired the unused TileDB backend and removed `StoreType.TILEDB`, `TileDbConfig` and
 `TileDbEventStore`. The shared EventStore interfaces remain. A payload with
 `"store_type":"TILEDB"` fails during startup with `InvalidDataStoreException`
 caused by Jackson's `InvalidFormatException`. No fallback store is selected.
@@ -352,7 +352,7 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 
 ```sh
 ./gradlew build             # Compile, test, and build the SDK JAR
-./gradlew compareApi        # Compare the thin JAR with the v1.1.5 API
+./gradlew compareApi        # Compare the thin JAR with the API at f783589
 ./gradlew clean build shadowJar  # Repeat CI verification
 ./gradlew shadowJar        # Build a bundled JAR containing dependencies
 ```
@@ -360,8 +360,8 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 Outputs are in `build/libs/`. The normal SDK JAR is for Maven/Gradle consumers;
 the `-all.jar` is the bundled distribution.
 
-`compareApi` currently reports 24 removals against v1.1.5, all from the
-TileDB migration. Review any additional differences before release.
+`compareApi` checks the [411 declarations present after TileDB retirement](standards.md#tiledb-removal-review).
+It reports additions and fails on missing or changed declarations.
 
 `docker build .` runs the Java 17 build and tests. Publishing stays in the
 release workflow. `Dockerfile.dev` provides a JDK for a checkout mounted

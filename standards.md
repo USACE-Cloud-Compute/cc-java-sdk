@@ -34,15 +34,33 @@ for each profile. Proposed for review by maintainers and plugin owners:
 
 ## API compatibility
 
-The [v1.1.5 inventory](api/1.1.5.txt) records public classes and interfaces and
-their declared public and protected members from b4efb17. It covers the plugin
-API and its storage, runner and event store subpackages. Treat existing public
-symbols as compatibility-sensitive pending a support policy. Avoid depending
-on new implementation helpers in the internal package.
+Run `./gradlew compareApi` with JDK 17. The task builds the thin JAR and
+compares its public types and their public and protected members with the
+[baseline at f783589](api/f783589.txt). The inventory contains the sorted
+public type blocks from `javap -protected -s` for classes under `usace/cc/`.
+Compile and run representative consumers too. The check cannot detect
+overload ambiguity, inlined constant changes or behavioral incompatibility.
 
-Run `./gradlew compareApi` with JDK 17. The task builds the thin JAR
-and compares javap -protected -s output
-against the sorted public type blocks from the tagged build. Review changes
-manually. This check cannot detect overload ambiguity, inlined constant changes
-or behavioral incompatibility. Compile and run representative consumers too.
-Review the proposed deprecation window and contract range before release.
+### TileDB removal review
+
+No plugin used TileDB, as confirmed by the maintainer. The original
+[v1.1.5 inventory](api/1.1.5.txt) predates retirement and remains available
+for historical comparisons. Its 24 missing declarations reflect when the
+baseline was taken. The active baseline covers the 388 retained declarations
+and all 23 additions since v1.1.5. No exclusions are needed.
+
+A direct comparison of the two thin JARs using `javap -protected -s`
+confirmed that all 23 additions survived unchanged. The only differences
+among the 435 declarations in 9215676 were these removals.
+
+| Owner | Count | Removed declarations |
+| --- | ---: | --- |
+| StoreType | 1 | `TILEDB` |
+| TileDbConfig | 10 | Class, constructor, `s3Id`, `s3Key`, `s3Region`, `s3Bucket`, `s3Endpoint`, `uri`, `getTileDbConfig`, `close` |
+| TileDbEventStore | 13 | Class, constructor, `close`, `rawSession`, `connect`, both overloads each of `putMetadata` and `getMetadata`, `createArray`, `putArray`, `getArray`, `toArrayResult` |
+
+The local workspace search for `TILEDB`, `TileDbConfig` and `TileDbEventStore`
+found six comments in HMS Runner b57ff4c and no downstream Java usages
+or example payload matches. This supports the unused API rationale under
+proposed STD-VER-002 at cc50e8b. External callers referencing the removed
+symbols would still need to [update their code](README.md#migrating-tiledb-jobs).
