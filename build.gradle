@@ -16,6 +16,16 @@ plugins {
 group = 'usace.cc'
 version = findProperty('releaseVersion') ?: '1.1.2'
 
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 repositories {
     // Use Maven Central for resolving dependencies.
     mavenCentral()

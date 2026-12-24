@@ -367,6 +367,10 @@ TileDB migration. Review any additional differences before release.
 release workflow. `Dockerfile.dev` provides a JDK for a checkout mounted
 at `/cc-java-sdk`. Use the checkout's Gradle wrapper.
 
+Gradle checks the resolved versions against the lockfiles and downloads against
+`gradle/verification-metadata.xml`. See [dependency maintenance](CONTRIBUTING.md#dependency-maintenance)
+for the offline build and JAR comparison.
+
 ## Automated releases
 
 The workflow in `.github/workflows/release.yml` runs when a tag matching `v*`
