@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Lock Gradle dependency versions, verify downloads with SHA-256 and use stable
+  archive ordering and timestamps for the thin and bundled JARs.
+
 - **Breaking change** Remove the TileDB dependency, native build, `StoreType.TILEDB`,
   `TileDbConfig` and `TileDbEventStore`. Legacy payloads fail at startup.
   Keep existing images until [affected jobs migrate](README.md#migrating-tiledb-jobs)
