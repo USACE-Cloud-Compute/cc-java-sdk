@@ -1,28 +1,8 @@
-FROM ghcr.io/usace-cloud-compute/cc-tiledb-base:latest as dev
+FROM eclipse-temurin:17-jdk-jammy AS dev
+WORKDIR /cc-java-sdk
 
-ENV PATH="/gradle/bin:${PATH}"
-ENV TILEDB_HOME=/usr/local/lib/tiledb
-
-RUN apt update -y &&\
-    apt install openjdk-21-jdk -y
-
-RUN cd /opt/tiledb &&\
-    git clone https://github.com/TileDB-Inc/TileDB-Java.git &&\
-    cd TileDB-Java &&\
-    git checkout 0.30.0 &&\
-    ./gradlew build -x test
-
-#-------------
-FROM dev as build
-
-COPY . /cc-java-sdk
-
-RUN --mount=type=secret,id=GITHUB_ACTOR \
-    --mount=type=secret,id=GITHUB_TOKEN \
-    sh -c ' \
-      export GITHUB_ACTOR=$(cat /run/secrets/git_actor); \
-      export GITHUB_TOKEN=$(cat /run/secrets/git_token); \
-      cd cc-java-sdk \
-      ./gradlew build publish -x test \
-    '
-
+FROM dev AS build
+COPY gradlew build.gradle settings.gradle gradle.properties ./
+COPY gradle/ gradle/
+COPY src/ src/
+RUN sed -i 's/\r$//' gradlew && sh gradlew --no-daemon clean build shadowJar

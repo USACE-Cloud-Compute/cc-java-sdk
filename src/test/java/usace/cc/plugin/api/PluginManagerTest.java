@@ -16,7 +16,7 @@ import usace.cc.plugin.api.cloud.aws.S3FailureKind;
 class PluginManagerTest {
     enum Scenario {
         EVENT_IDENTIFIER, PAYLOAD_PATH, ACTION_INPUT, ACTION_OUTPUT, ACTION_ATTRIBUTE,
-        ACTION_FALLBACK, LOOKUP_ORDER, SUBSTITUTION, MISSING_ENV, MISSING_ATTR, MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD,
+        ACTION_FALLBACK, LOOKUP_ORDER, SUBSTITUTION, MISSING_ENV, MISSING_ATTR, MISSING_ROOT, MISSING_PAYLOAD, MALFORMED_PAYLOAD, LEGACY_TILEDB,
         S3_MISSING_REGION, S3_BAD_ENDPOINT
     }
 
@@ -34,6 +34,10 @@ class PluginManagerTest {
                 if (scenario == Scenario.S3_BAD_ENDPOINT) {
                     Files.writeString(job.resolve("payload"), """
                             {"stores":[{"name":"files","store_type":"S3","profile":"WORK","params":{"root":""}}]}
+                            """);
+                } else if (scenario == Scenario.LEGACY_TILEDB) {
+                    Files.writeString(job.resolve("payload"), """
+                            {"stores":[{"name":"events","store_type":"TILEDB"}]}
                             """);
                 } else if (scenario == Scenario.MALFORMED_PAYLOAD) {
                     Files.writeString(job.resolve("payload"), "{");
@@ -151,6 +155,13 @@ class PluginManagerTest {
         if (scenario == Scenario.MISSING_PAYLOAD) {
             var error = assertThrows(IOManager.InvalidDataStoreException.class, PluginManager::getInstance);
             assertInstanceOf(java.nio.file.NoSuchFileException.class, error.getCause());
+            return;
+        }
+        if (scenario == Scenario.LEGACY_TILEDB) {
+            var error = assertThrows(IOManager.InvalidDataStoreException.class, PluginManager::getInstance);
+            var cause = assertInstanceOf(com.fasterxml.jackson.databind.exc.InvalidFormatException.class, error.getCause());
+            assertEquals(StoreType.class, cause.getTargetType());
+            assertEquals("TILEDB", cause.getValue());
             return;
         }
         if (scenario == Scenario.MALFORMED_PAYLOAD) {

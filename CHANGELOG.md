@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking change** Remove the TileDB dependency, native build, `StoreType.TILEDB`,
+  `TileDbConfig` and `TileDbEventStore`. Legacy payloads fail at startup.
+  Keep existing images until [affected jobs migrate](README.md#migrating-tiledb-jobs)
+  to exported FS or S3 files or another array implementation.
+
 - Add `compareApi` and run the CI test and coverage summary with JDK 17.
 
 - Stage multi-file uploads and atomically rename new FS directories. For

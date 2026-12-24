@@ -249,11 +249,25 @@ can leave partial results. Object metadata and version history are outside
 this guarantee. Use a fresh output prefix per job and release it to consumers
 only after success. Independent calls to `put` are separate operations.
 
-Java registers FS and S3 file stores and a separate TileDB EventStore.
+Java registers FS and S3 file stores.
 The comparison covers only FS and S3. The proposed data-store schema at
 [cc50e8b](https://github.com/USACE-Cloud-Compute/cc-standards/blob/cc50e8b/sdk-json-contracts/schema/data-store.schema.json)
 omits TILEDB and permits an absent profile. Java requires a profile and string
 root for S3 and reads the region from `<profile>_AWS_DEFAULT_REGION`.
+
+### Migrating TileDB jobs
+
+This breaking change removes `StoreType.TILEDB`, `TileDbConfig` and
+`TileDbEventStore`. The shared EventStore interfaces remain. A payload with
+`"store_type":"TILEDB"` fails during startup with `InvalidDataStoreException`
+caused by Jackson's `InvalidFormatException`. No fallback store is selected.
+
+Check registered payloads and plugin dependencies before upgrading. Keep affected
+jobs on their existing image while migrating. For file-based processing, export
+arrays and metadata with the existing reader, update the plugin to read those
+files from FS or S3 and verify results before changing the registered image.
+Changing the store name alone cannot convert the data. Jobs requiring array
+queries need a replacement implementation.
 
 ## S3 connections and failures
 
@@ -346,6 +360,13 @@ Use Java 17 and the checked-in Gradle wrapper (no separate Gradle install needed
 Outputs are in `build/libs/`. The normal SDK JAR is for Maven/Gradle consumers;
 the `-all.jar` is the bundled distribution.
 
+`compareApi` currently reports 24 removals against v1.1.5, all from the
+TileDB migration. Review any additional differences before release.
+
+`docker build .` runs the Java 17 build and tests. Publishing stays in the
+release workflow. `Dockerfile.dev` provides a JDK for a checkout mounted
+at `/cc-java-sdk`. Use the checkout's Gradle wrapper.
+
 ## Automated releases
 
 The workflow in `.github/workflows/release.yml` runs when a tag matching `v*`
@@ -427,7 +448,7 @@ The tests need no AWS credentials, running services or preconfigured storage.
 Each manager case starts a fresh Java process with an explicit filesystem
 environment and its own temporary directory. The fixture in `src/test/resources/payload`
 uses the local store. The tests seed files as needed and JUnit removes them afterward.
-S3 tests use client stubs and offline client construction. Live S3 and TileDB are outside this suite.
+S3 tests use client stubs and offline client construction. Live S3 is outside this suite.
 
 Open `build/reports/tests/test/index.html` for JUnit results and
 `build/reports/jacoco/test/html/index.html` for coverage, including the child JVMs.

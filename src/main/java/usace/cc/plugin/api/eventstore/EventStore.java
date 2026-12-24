@@ -94,7 +94,7 @@ public interface EventStore {
 
         private final int attrtype;
 
-        private final static Map<Class<?>,AttrType> java2TiledbMap = new HashMap<>() {{
+        private final static Map<Class<?>,AttrType> attributeTypes = new HashMap<>() {{
             put(Float.class, ATTR_FLOAT32);
             put(float.class, ATTR_FLOAT32);
             put(Double.class, ATTR_FLOAT64);
@@ -126,14 +126,14 @@ public interface EventStore {
         }
 
         public static AttrType fromJavaType(Class<?> clazz) throws EventStoreException{
-            if(java2TiledbMap.containsKey(clazz)){
-                return java2TiledbMap.get(clazz);
+            if(attributeTypes.containsKey(clazz)){
+                return attributeTypes.get(clazz);
             }
             throw new EventStoreException(String.format("Invalid type for the event store: %s",clazz.getName()));
         }
 
         public static Class<?> toJavaType(AttrType t) throws EventStoreException{
-            for (Entry<Class<?>,AttrType> entry : java2TiledbMap.entrySet()){
+            for (Entry<Class<?>,AttrType> entry : attributeTypes.entrySet()){
                 if(entry.getValue()==t){
                     return entry.getKey();
                 }
@@ -142,7 +142,7 @@ public interface EventStore {
         }
 
         public static Class<?> toJavaWrappedType(AttrType t) throws EventStoreException{
-            for (Entry<Class<?>,AttrType> entry : java2TiledbMap.entrySet()){
+            for (Entry<Class<?>,AttrType> entry : attributeTypes.entrySet()){
                 if(entry.getValue()==t){
                     return wrapPrimitive(entry.getKey());
                 }
