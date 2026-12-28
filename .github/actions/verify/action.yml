@@ -1,5 +1,5 @@
 name: Verify Java SDK
-description: Build and test the SDK and both distribution JARs
+description: Verify both SDK JARs, API compatibility and storage behavior
 inputs:
   base:
     description: Base commit for PR line coverage
@@ -14,9 +14,9 @@ runs:
 
     - uses: gradle/actions/setup-gradle@v4
 
-    - name: Build, test and smoke-test both JARs
+    - name: Build and test both JARs, compare the API and verify FS and S3
       shell: bash
-      run: ./gradlew --no-daemon clean build shadowJar
+      run: ./gradlew --no-daemon clean build shadowJar compareApi storageTest
 
     - name: Summarize JUnit and JaCoCo
       if: always()

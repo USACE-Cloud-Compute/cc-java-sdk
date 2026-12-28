@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Run `compareApi` and `storageTest` on pull requests and before publishing
+  release tags. Linux storage probes use the working directory owner's UID
+  and GID on Linux hosts so Gradle can clean up the test files.
+
 - Lock Gradle dependency versions, verify downloads with SHA-256 and use stable
   archive ordering and timestamps for the thin and bundled JARs.
 
